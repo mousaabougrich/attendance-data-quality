@@ -1,0 +1,94 @@
+"""Local development OCR endpoint."""
+import asyncio
+import os
+import traceback
+from contextlib import asynccontextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
+from scan_marks import read_image
+from document_photo import prepare, PhotoQualityError
+
+@asynccontextmanager
+async def lifespan(app):
+    try:
+        yield
+    finally:
+        if pipeline is not None:
+            pipeline.close()
+
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+busy = asyncio.Lock()
+pipeline = None
+
+
+def extract(path, language="en"):
+    read_image(path)
+    # Bound the actual file given to Paddle, not only the validation thumbnail.
+    with TemporaryDirectory() as directory:
+        normalized = Path(directory) / "normalized.jpg"
+        with Image.open(path) as image:
+            image = ImageOps.exif_transpose(image).convert("RGB")
+            image.thumbnail((1600, 1600))
+            image, cropped = prepare(image)
+            image.save(normalized, "JPEG", quality=95)
+        result = extract_normalized(normalized, language)
+        return {**result, 'page_cropped': cropped}
+
+
+def get_engine():
+    global pipeline
+    if pipeline is None:
+        from vl_runtime import VLEngine
+        pipeline = VLEngine()
+    return pipeline
+
+
+def extract_normalized(path, language):
+    return get_engine().extract(path)
+
+
+@app.post("/extract")
+async def scan(request: Request, x_ocr_language: str = Header(default="en")):
+    if os.environ.get("MOUSAAID_LOCAL_PREVIEW") != "1":
+        raise HTTPException(503, "Start the local preview launcher.")
+    if x_ocr_language not in {"en", "fr", "ar"}:
+        raise HTTPException(422, "Choose en, fr or ar for document text.")
+    if busy.locked():
+        raise HTTPException(429, "Another scan is processing. Retry shortly.")
+    async with busy:
+        with TemporaryDirectory() as directory:
+            image = Path(directory) / "input.jpg"
+            size = 0
+            with image.open("wb") as output:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > 20_000_000:
+                        raise HTTPException(413, "Image exceeds 20 MB.")
+                    output.write(chunk)
+            if not size:
+                raise HTTPException(400, "Choose a document photo.")
+            try:
+                result = await run_in_threadpool(extract, image, x_ocr_language)
+            except UnidentifiedImageError as error:
+                raise HTTPException(422,
+                    "The uploaded file is not a readable JPEG or PNG. Reload the updated app, select the photo again and retry JPEG conversion.") from error
+            except MemoryError as error:
+                raise HTTPException(503, "The PC ran out of OCR memory. Restart the local GPU service before retrying.") from error
+            except PhotoQualityError as error:
+                raise HTTPException(422, detail={'code': str(error)}) from error
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from error
+            except RuntimeError as error:
+                raise HTTPException(503, "GPU service unavailable. Restart the CUDA backend.") from error
+            except Exception as error:
+                frames = traceback.extract_tb(error.__traceback__)
+                print("OCR failure: " + type(error).__name__ + " at " + " > ".join(
+                    f"{Path(frame.filename).name}:{frame.lineno}:{frame.name}" for frame in frames
+                ), flush=True)
+                raise HTTPException(422, "Could not read this image. Retake the photo.") from error
+    return result

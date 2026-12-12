@@ -1,0 +1,41 @@
+[
+  {
+    "source": "fictional-class",
+    "split": "development",
+    "script": "Latin",
+    "table": [
+      [
+        "Student ID",
+        "Name",
+        "2026-09-07",
+        "2026-09-08"
+      ],
+      [
+        "001",
+        "Lina",
+        "A",
+        ""
+      ],
+      [
+        "002",
+        "Omar",
+        "",
+        "A"
+      ],
+      [
+        "003",
+        "Sara",
+        "",
+        ""
+      ]
+    ],
+    "header": 0,
+    "id_column": 0,
+    "name_column": 1,
+    "date_columns": [
+      2,
+      3
+    ],
+    "result": "sample-extraction.json"
+  }
+]

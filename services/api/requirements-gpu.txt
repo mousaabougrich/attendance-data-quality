@@ -1,0 +1,6 @@
+# Install paddlepaddle-gpu from the official CUDA 12.6 index first.
+paddlepaddle-gpu==3.3.1
+paddleocr[doc-parser]==3.8.0
+fastapi==0.135.2
+uvicorn==0.42.0
+arabic-reshaper==3.0.0

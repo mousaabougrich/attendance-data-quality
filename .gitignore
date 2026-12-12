@@ -1,0 +1,40 @@
+# Editors and OS
+node_modules/
+.expo/
+dist/
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.venv-paddle/
+.venv-gpu/
+.tools/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+
+# Local data, models, and secrets
+.env
+.env.*
+!.env.example
+data/private/
+/services/api/models/
+artifacts/
+
+# Local PC storage review and runtime logs
+/app-folder-sizes.csv
+/installed-app-inventory.csv
+/large-files-500MiB.csv
+/store-app-inventory.csv
+*.log

@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Mousaaid",
+    "slug": "mousaaid",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of a mark sheet.",
+          "photosPermission": "Choose a mark sheet photo.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Take a photo of a mark sheet.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "llama.rn",
+        {
+          "enableEntitlements": false,
+          "enableOpenCLAndHexagon": false
+        }
+      ]
+    ],
+    "ios": {
+      "infoPlist": {
+        "UIFileSharingEnabled": true,
+        "LSSupportsOpeningDocumentsInPlace": true
+      },
+      "bundleIdentifier": "app.mousaaid.preview"
+    }
+  }
+}
