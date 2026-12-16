@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActionSheetIOS, Alert, BackHandler, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { importAndroidModels } from './android-models';
 import { offlineFilesReady } from './offline-scan';
 import * as Picker from 'expo-image-picker';
 import { Camera } from 'expo-camera';
@@ -14,6 +15,7 @@ import { isolate, translations, type Language } from './localization';
 import { DocumentCamera } from './document-camera';
 import { ScanResult } from './scan-result';
 
+const androidOffline = Platform.OS === 'android' && Constants.expoConfig?.extra?.androidOffline === true;
 const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 type Screen = 'welcome' | 'home' | 'scan' | 'review' | 'camera' | 'scan-result';
 const previous: Record<Exclude<Screen, 'welcome'>, Screen> = {
@@ -26,6 +28,7 @@ function Workspace() {
   const t = translations[language];
   const rtl = language === 'ar';
   const alignment = rtl ? s.right : s.left;
+  const [importingModels, setImportingModels] = useState(false);
   const [offline, setOffline] = useState(false);
   const [photo,setPhoto]=useState('');
   const [marks,setMarks]=useState(['14','16,5','12']);
@@ -53,9 +56,27 @@ function Workspace() {
     setPhoto(uri);
     setScreen('scan');
   }
+  async function setupModels() {
+    if (importingModels) return;
+    setImportingModels(true);
+    try {
+      if (await importAndroidModels()) Alert.alert(t.offlineModelsReady);
+    } catch {
+      Alert.alert(t.actionFailed, t.offlineImportFailed);
+    } finally {
+      setImportingModels(false);
+    }
+  }
   function readPhoto(onDevice: boolean) {
     if (onDevice && !offlineFilesReady()) {
-      Alert.alert(t.offlineTest, t.offlineFiles);
+      if (androidOffline) {
+        Alert.alert(t.offlineSetup, t.offlinePick, [
+          {text: t.cancel, style: 'cancel'},
+          {text: t.offlineSetup, onPress: () => { void setupModels(); }},
+        ]);
+      } else {
+        Alert.alert(t.offlineTest, t.offlineFiles);
+      }
       return;
     }
     setOffline(onDevice);
@@ -124,7 +145,7 @@ function Workspace() {
     {screen === 'scan' && <>
       <Action title={t.backWorkspace} run={() => { setPhoto(''); setScreen('home'); }} compact />
       <Image accessibilityLabel={t.selectedPhoto} source={{uri:photo}} style={s.photo} resizeMode="contain"/>
-      <Action title={t.extractPhoto} run={() => readPhoto(false)} primary />
+      <Action title={t.extractPhoto} run={() => readPhoto(androidOffline)} disabled={importingModels} primary />
       {Platform.OS === 'ios' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
         <Action title={t.offlineTest} run={() => readPhoto(true)} />}
       <Action title={t.retakePhoto} run={attempt(openCamera)} compact />

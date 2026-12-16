@@ -6,7 +6,7 @@ import { printToFileAsync } from 'expo-print';
 import { pdfTableHtml } from './pdf-table';
 import Constants from 'expo-constants';
 import { fetch } from 'expo/fetch';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Action } from './welcome';
 import { color, layout } from './theme';
@@ -72,7 +72,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
         retake = true;
         return response.json();
       };
-      if (offline) failure = t.offlineFailed;
+      if (offline) failure = Platform.OS === 'android' ? t.offlineAndroidFailed : t.offlineFailed;
       const result = offline ? await offlineScan(photo, controller.signal) : await readFromPc();
       const table = result.table;
       const validTable = Array.isArray(table) && table.length >= 2 && table.length <= 601 &&
@@ -123,9 +123,21 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     };
   }, []);
 
+  async function saveToFolder(source: File, type: string, name = source.name) {
+    const folder = await Directory.pickDirectoryAsync();
+    const destination = folder.createFile(name, type);
+    destination.write(await source.bytes());
+    Alert.alert(t.saved(destination.name));
+  }
+
   async function share() {
     try {
-      if (!file || !(await Sharing.isAvailableAsync())) throw Error();
+      if (!file) return;
+      if (offline && Platform.OS === 'android') {
+        await saveToFolder(file, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        return;
+      }
+      if (!(await Sharing.isAvailableAsync())) throw Error();
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         UTI: 'org.openxmlformats.spreadsheetml.sheet',
@@ -140,8 +152,12 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     if (!cells || exportingPdf) return;
     setExportingPdf(true);
     try {
-      if (!(await Sharing.isAvailableAsync())) throw Error();
       const pdf = await printToFileAsync({html: pdfTableHtml(cells, initialLanguage), width: 842, height: 595});
+      if (offline && Platform.OS === 'android') {
+        await saveToFolder(new File(pdf.uri), 'application/pdf', file?.name.replace(/\.xlsx$/, '.pdf'));
+        return;
+      }
+      if (!(await Sharing.isAvailableAsync())) throw Error();
       await Sharing.shareAsync(pdf.uri, {mimeType: 'application/pdf', UTI: 'com.adobe.pdf'});
     } catch {
       Alert.alert(t.actionFailed, t.pdfFailed);
@@ -173,13 +189,13 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     <Action title={busy ? t.cancel : t.backToPhoto} run={onBack} compact />
     <Text accessibilityRole="header" style={layout.title}>{file ? t.sheetPreview : t.extractPhoto}</Text>
     {busy && <View style={styles.status}><ActivityIndicator color={color.orange} />
-      <Text accessibilityLiveRegion="polite">{offline ? t.offlineReading : t.processingPhoto}</Text></View>}
+      <Text accessibilityLiveRegion="polite">{offline ? (Platform.OS === 'android' ? t.offlineAndroidReading : t.offlineReading) : t.processingPhoto}</Text></View>}
     {!!error && <ScrollView contentContainerStyle={styles.stack}>
       <Text selectable accessibilityRole="alert" style={styles.message}>{error}</Text>
       <Action title={needsPhoto ? t.retakePhoto : t.retryAction} run={needsPhoto ? onRetake : convert} primary />
     </ScrollView>}
     {file && <>
-      {offlineSeconds !== null && <Text style={styles.identity}>{t.offlineTest} · {offlineSeconds.toFixed(1)} s</Text>}
+      {offlineSeconds !== null && <Text style={styles.identity}>{Platform.OS === 'android' ? t.offlineAndroidReading.replace('…', '') : t.offlineTest} · {offlineSeconds.toFixed(1)} s</Text>}
       {cropped && <Text style={styles.identity}>{t.pageCropped}</Text>}
       <View style={styles.toolbar}>
         <Action title={t.viewPhoto} run={() => setShowPhoto(true)} compact />
@@ -192,8 +208,8 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
               style={[styles.cell, {width: column === header?.column ? 180 : 108}]}>{cell}</Text>)}
           </View>} />
       </ScrollView> : <Text style={styles.message}>{t.excelReady}</Text>}
-      <Action title={t.sharePdf} run={sharePdf} disabled={exportingPdf} />
-      <Action title={t.shareExcel} run={share} primary />
+      <Action title={offline && Platform.OS === 'android' ? t.savePdf : t.sharePdf} run={sharePdf} disabled={exportingPdf} />
+      <Action title={offline && Platform.OS === 'android' ? t.saveExcel : t.shareExcel} run={share} primary />
     </>}
     <Modal visible={showPhoto} onRequestClose={() => setShowPhoto(false)} presentationStyle="fullScreen">
       <SafeAreaView style={[styles.page, direction]}>

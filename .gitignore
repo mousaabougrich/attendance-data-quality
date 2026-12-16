@@ -38,3 +38,10 @@ artifacts/
 /large-files-500MiB.csv
 /store-app-inventory.csv
 *.log
+
+# Generated mobile native projects and signing files
+/apps/mobile/android/
+/apps/mobile/ios/
+*.keystore
+*.jks
+/.android-cmake/

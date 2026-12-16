@@ -42,3 +42,7 @@ Input preprocessing revision (2026-12-12): a conservative four-edge page detecto
 ## iOS candidate runtime
 
 The native-only test uses llama.rn 0.13.0 with the same two pinned GGUF files and prompt. It requests Metal acceleration, a 4096-token context, a 2500-token output cap and greedy decoding. It uses the full frame and accepts complete rectangular OTSL output. The mobile component README includes installation and reproduction steps. Device compatibility, elapsed time, peak memory and attendance accuracy on an iPhone remain unmeasured.
+
+## Android family test candidate
+
+Uses llama.rn 0.13.0 with the original model and projector, two CPU threads, a 4096-token context and a 2500-token output cap. The phone resizes the full photo to 1000 pixels on the longest side. The APK omits internet permission in the offline build. Device speed, memory and accuracy remain unmeasured. See the [mobile README](../../../apps/mobile/README.md#offline-android-family-test).

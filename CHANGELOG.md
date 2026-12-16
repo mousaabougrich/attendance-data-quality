@@ -1,5 +1,11 @@
 # Change history and handoffs
 
+## 2026-12-12 — Offline Android family test build
+
+- Codex added an ARM64 Android configuration for on-device PaddleOCR-VL 1.8. The app imports the same two model files from local storage, runs recognition with two CPU threads, and saves Excel and PDF through the Android folder picker. The build configuration removes internet permission, disables updates and disables backup.
+- Built and signed the ARM64 release APK. Verified the signature, embedded JS and native libraries, absence of Android internet permission, both GGUF SHA-256 digests and the complete family ZIP. TypeScript passed. Physical phone performance and offline workbook export are pending.
+- Next check: install the signed package on a family Android phone, import both GGUF files, and convert a fictional attendance sheet with airplane mode enabled.
+
 ## 2026-12-12 — Analytics portfolio publication
 
 - Codex documented Excel validation and the attendance benchmark, added a reproducible fictional scoring example, and moved per-student diagnostic labels into ignored local artifacts.

@@ -1,14 +1,18 @@
+import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { parseOfflineTable } from './offline-table';
 import type { LlamaContext } from 'llama.rn';
 
 const model = 'PaddleOCR-VL-1.8-GGUF';
+export const offlineWeights = [
+  { name: model + '.gguf', bytes: 935768736 },
+  { name: model + '-mmproj.gguf', bytes: 881770560 },
+] as const;
 let running = false;
 
 export function offlineFilesReady() {
-  return new File(Paths.document, model + '.gguf').size === 935768736 &&
-    new File(Paths.document, model + '-mmproj.gguf').size === 881770560;
+  return offlineWeights.every(({name, bytes}) => new File(Paths.document, name).size === bytes);
 }
 
 export async function offlineScan(uri: string, signal: AbortSignal) {
@@ -20,7 +24,7 @@ export async function offlineScan(uri: string, signal: AbortSignal) {
   const stop = () => { void context?.stopCompletion().catch(() => {}); };
   const check = () => { if (signal.aborted) throw Error('Scan cancelled'); };
   try {
-    // Load the native binding only after the dedicated iOS test is selected.
+    // Load the native binding only when local recognition is requested.
     const { initLlama } = require('llama.rn') as typeof import('llama.rn');
     const image = ImageManipulator.manipulate(uri, {maxWidth: 1000, maxHeight: 1000});
     try {
@@ -32,11 +36,11 @@ export async function offlineScan(uri: string, signal: AbortSignal) {
     check();
     context = await initLlama({
       model: new File(Paths.document, model + '.gguf').uri, n_ctx: 4096,
-      n_gpu_layers: 99, n_batch: 256, n_ubatch: 128, ctx_shift: false,
+      n_gpu_layers: Platform.OS === 'ios' ? 99 : 0, n_threads: 2, n_batch: 256, n_ubatch: 128, ctx_shift: false,
     });
     check();
     const enabled = await context.initMultimodal({
-      path: new File(Paths.document, model + '-mmproj.gguf').uri, use_gpu: true,
+      path: new File(Paths.document, model + '-mmproj.gguf').uri, use_gpu: Platform.OS === 'ios',
     });
     if (!enabled || !(await context.getMultimodalSupport()).vision) throw Error('Vision unavailable');
     check();
