@@ -65,3 +65,49 @@ export function applyNameEdits(table: string[][], edits: Record<number, string>)
     return copy;
   });
 }
+
+export function studentHeader(table: string[][]) {
+  const row = table.findIndex(cells => findIdColumn(cells) >= 0);
+  if (row < 0) throw Error('Missing ID');
+  const ids = table[row].flatMap((value,index) => findIdColumn([value]) === 0 ? [index] : []);
+  if (ids.length !== 1) throw Error('Ambiguous ID');
+  return {row, id:ids[0], name:findNameHeader([table[row]])?.column ?? -1};
+}
+
+export function gradeHeader(value:string) {
+  return /^(grade|mark|score|note|النقطة|نقطة|فرض|الفرض|devoir|controle)(\d+|sur20)?$/u.test(headerKey(value));
+}
+
+export function gradeValue(value:string) {
+  const digits = value.trim().replace(/[٠-٩۰-۹]/g, d=>String(d.charCodeAt(0)%16)).replace(/[,٫]/g,'.');
+  return /^\d{1,2}(\.\d{1,2})?$/.test(digits) && Number(digits)<=20 ? Number(digits) : null;
+}
+
+export function reviewCells(table:string[][], structured=false) {
+  const header = findNameHeader(table);
+  const start = header?.row ?? Math.max(0,table.findIndex(row=>findIdColumn(row)>=0));
+  const issues = new Map<string,'checkName'|'checkId'|'checkGrade'|'checkSymbol'|'splitDigits'>();
+  const labels = table[start];
+  if(!labels)return issues;
+  const id = findIdColumn(labels);
+  const counts = new Map<string,number>();
+  for(const row of table.slice(start+1)){
+    const key=row[id]?.trim();
+    if(key)counts.set(key,(counts.get(key)??0)+1);
+  }
+  const grades=labels.map(gradeHeader);
+  const attendance=labels.map(v=>/^\d{1,4}[./-]\d{1,2}|absence|attendance|غياب|حضور|^\d{1,2}\s+[a-z]/i.test(v.trim()));
+  table.forEach((row,r)=>{
+    if(r<=start || !row.some(v=>v.trim()))return;
+    row.forEach((raw,c)=>{
+      const v=raw.trim(),key=r+':'+c;
+      const unclear=/[?؟�]|\.{2,}/.test(v);
+      if(c===id && (unclear || !v || counts.get(v)!==1 || /\s/.test(v))) issues.set(key,'checkId');
+      else if(c===header?.column && (unclear || v.length<2 || /[\d٠-٩۰-۹]/.test(v))) issues.set(key,'checkName');
+      else if(hasSplitDigits(v)) issues.set(key,'splitDigits');
+      else if(grades[c] && (gradeValue(v)===null || (structured && row[2]))) issues.set(key,'checkGrade');
+      else if(unclear || (attendance[c] && v && !/^(a|b|x|غ|abs\.?|غائب|\/|✓|\+|absent|×)$/i.test(v))) issues.set(key,'checkSymbol');
+    });
+  });
+  return issues;
+}

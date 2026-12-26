@@ -24,9 +24,19 @@ The preview reports elapsed time and detected crops and gives specific retake ad
 
 Run `node --test table-review.test.mjs` with Node 24 and `python test_exports.py -v` with openpyxl after installing mobile dependencies. The latter reopens synthetic XLSX files and checks the HTML sent to native printing. Device printing and sharing still require a phone. Use Expo Go for this LAN preview on either platform. An existing offline APK cannot connect to the PC.
 
+## Scan, check and fill a roster
+
+Install the locked dependencies and rebuild native apps for the added WebView. A local canvas processes a bounded JPEG before recognition. It looks for four contrasting page edges, corrects perspective and reduces uneven lighting. Compare the adjusted preview with the original before reading. If the boundary is unclear the full frame is kept. Use the original if a crop clips a margin or loses pale handwriting. The preview falls back to the original on timeout or processing failure.
+
+Tap **Review** with the count to inspect the first flagged cell alongside the original photo. Correct and save, then repeat. Flags are rules for questionable names, missing or duplicate IDs, marks outside 0–20, split digits, unreadable text and unexpected symbols under recognized attendance headers. They are not calibrated probabilities. Saving a non-ID cell can acknowledge a warning. Fix duplicate IDs in the table. Always check student and date alignment yourself. Marks retain the teacher’s notation.
+
+Choose **Use Excel template** after scanning a sheet with an ID header. Select a simple .xlsx file, the worksheet and a pair of labelled columns. Choose **Map another column** for additional pairs, up to 12. Review the student IDs, names, target addresses and values, then **Export a copy**. The template stays local. Blank source values skip writes. Exact trimmed IDs must match, including leading zeros. Use text IDs and plain text headers. Grade columns accept decimal commas and Arabic digits. Other values are written as literal text.
+
+Limits include 2 MB compressed, 6 MB expanded, 650 rows, 60 columns and 12,000 populated or styled cells on a simple unprotected worksheet without merges. Duplicate or unmatched IDs, uncertain question marks and occupied destination cells block the mapping. This fills an existing roster and does not append new students. Official Massar compatibility and physical device performance remain unverified. Test with fictional data first.
+
 ## Offline iPhone experiment
 
-The signed native iOS app adds **Read on this iPhone (test)** below the normal scan action. Expo Go supports the PC path only. The test uses llama.rn 0.13.0 and the same official VL 1.8 model and vision projector as the PC. Photos remain on the device throughout this path. The phone bounds the JPEG to 1000 pixels and runs one scan at a time. It reads the full frame; PC page cropping and quality checks are separate. Use a well-framed photo. A failed offline scan never triggers a network retry.
+The signed native iOS app adds **Read on this iPhone (test)** below the normal scan action. Expo Go supports the PC path only. The test uses llama.rn 0.13.0 and the same official VL 1.8 model and vision projector as the PC. Photos remain on the device throughout this path. The phone bounds the JPEG to 1000 pixels and runs one scan at a time. It reads the selected preview. Additional PC quality checks are separate. Use a well-framed photo. A failed offline scan never triggers a network retry.
 
 On a Mac with Xcode, run `npm ci` in this directory, then `npx expo prebuild --platform ios`. Open the generated workspace, select the connected iPhone and your signing team. Use a unique bundle identifier if required. Set the Run configuration to Release to embed the JS bundle for the airplane-mode test. Build and run from Xcode. The test bundle identifier defaults to `app.mousaaid.preview`. The runtime includes its iOS framework via its native artifact installer. If dependency lifecycle scripts were blocked and the framework is missing, run `node node_modules/llama.rn/install/download-native-artifacts.js` before installing Pods.
 
@@ -42,7 +52,7 @@ Open [Android offline](https://github.com/mousaabougrich/attendance-data-quality
 
 Each cloud run generates a fresh test key. Use a clean test device or profile. Android cannot update a differently signed installation in place. Export any work before uninstalling a previous build. The family signing key stays local. The pipeline verifies the package and requires an airplane-mode phone test to confirm recognition.
 
-The ARM64 family build embeds the JavaScript bundle, disables updates and removes Android's internet permission. Recognition runs on the phone using the same two pinned PaddleOCR-VL 1.8 files. It currently uses two CPU threads and processes the full frame. A close, clear photo helps. The first test should use a fictional sheet.
+The ARM64 family build embeds the JavaScript bundle, disables updates and removes Android's internet permission. Recognition runs on the phone using the same two pinned PaddleOCR-VL 1.8 files. It currently uses two CPU threads and processes the selected preview. A close, clear photo helps. The first test should use a fictional sheet.
 
 Set `MOUSAAID_ANDROID_OFFLINE=1` for both Android prebuild and Gradle. From this directory run `npx expo prebuild --platform android --no-install`, then `.\android\gradlew.bat -p android :app:assembleRelease --max-workers 2 "-PreactNativeArchitectures=arm64-v8a" "-PrnllamaBuildFromSource=false" "-PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm"` with JDK 17 and the Android SDK installed. Use a dedicated test signing key when distributing the APK. Generated native files and signing keys stay local. On Windows, use a short Gradle cache path such as a local drive mapping to avoid Ninja filename limits. Offline prebuild shortens the CMake output paths for the app and its native libraries.
 

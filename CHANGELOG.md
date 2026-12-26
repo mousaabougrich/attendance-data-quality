@@ -1,5 +1,11 @@
 # Change history and handoffs
 
+## 2026-12-26 — Mobile page correction, review and Excel roster copies
+
+- Codex added a local page filter and original comparison, multilingual rule-based cell flags, and an on-device worksheet mapping preview with exact ID matching and blank-only writes. Updated mobile dependencies, documentation and tests. Recognition weights are unchanged.
+- Verified TypeScript, 21 Node tests, four Python export tests, the Android JS bundle and the local import graph. Synthetic tests exercise perspective, shadows, ambiguity and reopening a two-column roster copy with reversed IDs, formatting, formulas and literal text.
+- Next, rebuild and test on actual phones, profile memory and latency, and verify an anonymized Massar workbook. No device, release APK, append-to-list or Massar acceptance claim.
+
 ## 2026-12-26 — Private synthetic training pilot
 
 - Codex added ml/kaggle and a model register entry. Verified the Kaggle account, quota and Python syntax. Kaggle accepted private script version 1 with a 30-minute cap.

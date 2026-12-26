@@ -12,6 +12,7 @@ import { themed, usePalette, layout } from './theme';
 import { Action, Brand, LanguageMenu, Home, Login } from './welcome';
 import { isolate, supportedLanguage, translations, type Language } from './localization';
 import { DocumentCamera } from './document-camera';
+import { PagePreview } from './page-preview';
 import { ScanResult } from './scan-result';
 
 const androidOffline = Platform.OS === 'android' && Constants.expoConfig?.extra?.androidOffline === true;
@@ -57,6 +58,11 @@ function Workspace() {
 
   const [offline, setOffline] = useState(false);
   const [photo,setPhoto]=useState('');
+  const [enhanced,setEnhanced]=useState<File|null>();
+  const [original,setOriginal]=useState(false);
+  const selected=(!original && enhanced) ? enhanced.uri : photo;
+  useEffect(()=>()=>{if(enhanced?.exists)enhanced.delete()},[enhanced]);
+  useEffect(()=>{if(!photo)setEnhanced(null)},[photo]);
   const [marks,setMarks]=useState(['14','16,5','12']);
   const [saved,setSaved]=useState('');
   useEffect(() => {
@@ -80,6 +86,8 @@ function Workspace() {
     if (!result.canceled) selectPhoto(result.assets[0].uri);
   }
   function selectPhoto(uri: string) {
+    setEnhanced(undefined);
+    setOriginal(false);
     setPhoto(uri);
     setScreen('scan');
   }
@@ -117,7 +125,7 @@ function Workspace() {
   }
   const attempt=(work:()=>Promise<void>)=>()=>work().catch(()=>Alert.alert(t.actionFailed, t.retry));
   if (screen === 'scan-result') {
-    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult offline={offline} photo={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
+    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult offline={offline} photo={selected} originalPhoto={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
   }
   if (screen === 'camera') {
     return <DocumentCamera messages={t} rtl={rtl} onClose={() => setScreen(photo ? 'scan' : 'home')}
@@ -147,11 +155,14 @@ function Workspace() {
     {screen === 'scan' && <>
       <Action title={t.backWorkspace} run={() => { setPhoto(''); setScreen('home'); }} compact />
       <Text accessibilityRole="header" style={[s.title,alignment]}>{t.reviewPhoto}</Text>
-      <View style={s.frame}><Image accessibilityLabel={t.selectedPhoto} source={{uri:photo}} style={s.photo} resizeMode="contain"/></View>
+      <View style={s.frame}><Image accessibilityLabel={t.selectedPhoto} source={{uri:selected}} style={s.photo} resizeMode="contain"/></View>
+      {enhanced===undefined && <><PagePreview key={photo} uri={photo} done={setEnhanced}/>
+        <Action title={t.skipScan} run={()=>setEnhanced(null)} compact /></>}
+      {enhanced && <Action title={original?t.useEnhanced:t.useOriginal} run={()=>setOriginal(!original)} compact />}
       {!androidOffline && <Text style={[s.sub, alignment]}>{t.previewPrivacy}</Text>}
-      <Action title={t.extractPhoto} icon="scan" run={() => readPhoto(androidOffline)} primary />
+      <Action disabled={enhanced===undefined} title={t.extractPhoto} icon="scan" run={() => readPhoto(androidOffline)} primary />
       {Platform.OS === 'ios' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
-        <Action title={t.offlineTest} run={() => readPhoto(true)} />}
+        <Action disabled={enhanced===undefined} title={t.offlineTest} run={() => readPhoto(true)} />}
       <Action title={t.retakePhoto} icon="camera" run={attempt(openCamera)} compact />
       <Action title={t.gallery} icon="gallery" run={attempt(pickPhoto)} compact />
     </>}

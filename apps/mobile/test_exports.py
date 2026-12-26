@@ -11,6 +11,23 @@ APP = Path(__file__).resolve().parent
 FIXTURE = """
 const fs = require('node:fs');
 const {tableWorkbook, marksWorkbook, demoWorkbook, marksTable, structuredMarksTableWorkbook} = require('./workbook');
+const {openTemplate}=require('./template');
+const assert=require('node:assert/strict');
+const original=fs.readFileSync('source.xlsx');
+const book=openTemplate(original);
+assert.deepEqual(book.sheets.map(s=>s.name),['Cover','Classe']);
+const sheet=book.select(1);
+const scan=[['Note','ID','14/10'],['١٢٫٥','001','=1+1'],['16,5','002','غ']];
+const before=Buffer.from(original);
+fs.writeFileSync('filled.xlsx',sheet.plan(scan,0,2).build());
+fs.writeFileSync('literal.xlsx',sheet.plan(scan,2,3,[[0,2]]).build());
+assert.throws(()=>sheet.plan(scan,2,3,[[0,3]]));
+assert.deepEqual(original,before);
+for(const id of ['001','1','','?'])assert.throws(()=>sheet.plan([scan[0],scan[1],['10',id,'']],0,2));
+for(const to of [0,1,4,5])assert.throws(()=>sheet.plan(scan,0,to));
+assert.throws(()=>sheet.plan([scan[0],['21','001','']],0,2));
+assert.throws(()=>openTemplate(new Uint8Array(10)));
+assert.throws(()=>openTemplate(fs.readFileSync('duplicate.xlsx')).select(1));
 const {pdfTableHtml} = require('./pdf-table');
 const table = [
   ['ID', 'الاسم والنسب', 'Note', '14/10', '15/10', '16/10', '17/10', '18/10', '19/10'],
@@ -41,14 +58,42 @@ class MobileExportTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         cls.folder = Path(tmp.name)
+        from openpyxl import Workbook
+        book = Workbook()
+        book.active.title = "Cover"
+        book.active["A1"] = "Original"
+        ws = book.create_sheet("Classe")
+        ws.append(["Code Massar", "Nom", "Note", "14/10", "Existing", "Total"])
+        ws.append(["002", "Sara", None, None, 18, "=C2+1"])
+        ws.append(["001", "Ali"])
+        ws["C3"].number_format = "0.00"
+        book.save(cls.folder / "source.xlsx")
+        ws["A3"] = "002"
+        book.save(cls.folder / "duplicate.xlsx")
         modules = APP / "node_modules"
         subprocess.run([
             "node", str(modules / "typescript/bin/tsc"), "--ignoreConfig",
             "--module", "node16", "--target", "es2022", "--skipLibCheck", "--strict",
-            "--outDir", tmp.name, "workbook.ts", "pdf-table.ts",
+            "--outDir", tmp.name, "workbook.ts", "pdf-table.ts", "template.ts",
         ], cwd=APP, check=True)
         subprocess.run(["node", "-e", FIXTURE], cwd=tmp.name, check=True,
                        env={**os.environ, "NODE_PATH": str(modules)})
+
+    def test_template(self):
+        original = load_workbook(self.folder / "source.xlsx")
+        for filename, changes in [("filled.xlsx", {"C2": 16.5, "C3": 12.5}),
+                                  ("literal.xlsx", {"C2": 16.5, "C3": 12.5, "D2": "غ", "D3": "=1+1"})]:
+            copy = load_workbook(self.folder / filename)
+            self.assertEqual(copy.sheetnames, original.sheetnames)
+            self.assertEqual(copy["Cover"]["A1"].value, "Original")
+            for row in original["Classe"]:
+                for cell in row:
+                    target = copy["Classe"][cell.coordinate]
+                    self.assertEqual(target.value, changes.get(cell.coordinate, cell.value))
+                    self.assertEqual(target.number_format, cell.number_format)
+            if filename == "literal.xlsx":
+                self.assertEqual(copy["Classe"]["D3"].data_type, "s")
+        self.assertIsNone(original["Classe"]["C2"].value)
 
     def test_table(self):
         for language, title in [("ar", "الجدول"), ("fr", "Tableau"), ("en", "Table")]:

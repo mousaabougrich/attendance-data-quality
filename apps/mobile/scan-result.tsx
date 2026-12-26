@@ -1,5 +1,6 @@
+import { TemplatePicker } from './template-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { applyCellEdit, applyNameEdits, directionOf, findIdColumn, findNameHeader, hasSplitDigits, type CellEdit } from './table-review';
+import { applyCellEdit, applyNameEdits, directionOf, findIdColumn, findNameHeader, reviewCells, type CellEdit } from './table-review';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Platform, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { printToFileAsync } from 'expo-print';
@@ -25,8 +26,8 @@ interface BundleSource extends TurboModule {
 type Row = { name: string; raw_mark: string; issues?: string[] };
 
 
-export function ScanResult({ offline, photo, messages: t, initialLanguage, onBack, onRetake }: {
-  offline: boolean; photo: string; messages: Messages; initialLanguage: Language; onBack: () => void; onRetake: () => void;
+export function ScanResult({ offline, photo, originalPhoto, messages: t, initialLanguage, onBack, onRetake }: {
+  offline: boolean; photo: string; originalPhoto: string; messages: Messages; initialLanguage: Language; onBack: () => void; onRetake: () => void;
 }) {
   const styles = useStyles();
   const color = usePalette();
@@ -162,9 +163,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     Alert.alert(t.saved(destination.name));
   }
 
-  async function share() {
-    try {
-      if (!file) return;
+  async function sendWorkbook(file: File) {
       if (offline && Platform.OS === 'android') {
         await saveToFolder(file, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         return;
@@ -174,6 +173,11 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         UTI: 'org.openxmlformats.spreadsheetml.sheet',
       });
+  }
+
+  async function share() {
+    try {
+      if (file) await sendWorkbook(file);
     } catch {
       Alert.alert(t.actionFailed, t.excelShareFailed);
     }
@@ -209,6 +213,8 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     try {
       const toWorkbook = structured ? structuredMarksTableWorkbook : tableWorkbook;
       await file.write(toWorkbook(updated, initialLanguage));
+      if(editing)setConfirmed(previous=>({...previous,[editing.row+':'+editing.column]:editing.value}));
+      if(editing && editing.row<=(header?.row??0))setConfirmed({});
       setTable(updated);
       setEditing(null);
       closeEditor();
@@ -219,6 +225,23 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     }
   }
 
+  const [confirmed,setConfirmed]=useState<Record<string,string>>({});
+  const warnings=useMemo(()=>{
+    const flags=reviewCells(table??[],structured);
+    if(!table)return flags;
+    for(const [key,reason] of flags){
+      const [r,c]=key.split(':').map(Number);
+      if(reason!=='checkId' && confirmed[key]===table[r][c])flags.delete(key);
+    }
+    return flags;
+  },[table,structured,confirmed]);
+  function reviewNext(){
+    const key=warnings.keys().next().value;
+    if(!key||!table)return;
+    const [row,column]=key.split(':').map(Number);
+    setEditing({row,column,value:table[row][column]});
+  }
+  const reason=editing && warnings.get(editing.row+':'+editing.column);
   const header = useMemo(() => table ? findNameHeader(table) : null, [table]);
   const idColumn = table && header ? findIdColumn(table[header.row]) : -1;
   const direction = {direction: rtl ? 'rtl' as const : 'ltr' as const};
@@ -239,6 +262,8 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
       <Text style={[styles.identity, alignment]}>{[cropped && t.pageCropped, t.editHint].filter(Boolean).join(' · ')}</Text>
       <View style={styles.toolbar}>
         <Action title={t.viewPhoto} icon="gallery" run={() => setShowPhoto(true)} compact />
+        {table && <TemplatePicker table={table} t={t} rtl={rtl} share={sendWorkbook}/>}
+        {warnings.size>0 && <Action compact title={t.exportReview+' ('+warnings.size+')'} run={reviewNext}/>}
         {header && <Action title={t.reviewNames} icon="pencil" run={() => setReviewingNames(true)} compact />}
       </View>
       {table ? <ScrollView horizontal style={styles.grid} contentContainerStyle={{flexGrow: 1}}>
@@ -246,11 +271,11 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
           renderItem={({item, index}) => <View style={[styles.row, index%2===0 && styles.alternate, index === (header?.row ?? 0) && styles.header]}>
             {item.map((cell, column) => <Pressable key={column} accessibilityRole="button"
               accessibilityLabel={t.location(index + 1, column + 1) + ' · ' + (cell || t.blank)}
-              accessibilityHint={hasSplitDigits(cell) ? t.splitDigits : t.editCell}
+              accessibilityHint={warnings.has(index+':'+column) ? t[warnings.get(index+':'+column)!] : t.editCell}
               onPress={() => setEditing({row: index, column, value: cell})}
-              style={({pressed}) => [styles.cell, {width: column === header?.column ? 180 : 108}, pressed && styles.header]}>
+              style={({pressed}) => [styles.cell, {width: column === header?.column ? 180 : 108}, (pressed || warnings.has(index+':'+column)) && styles.header]}>
               <Text style={[styles.cellText, index === (header?.row ?? 0) && styles.heading, textFlow(cell)]}>{cell}</Text>
-              {hasSplitDigits(cell) && <Text style={[styles.warning, alignment]}>{t.exportReview}</Text>}
+              {warnings.has(index+':'+column) && <Text style={[styles.warning, alignment]}>{t.exportReview}</Text>}
             </Pressable>)}
           </View>} />
       </ScrollView> : <Text style={styles.message}>{t.excelReady}</Text>}
@@ -262,7 +287,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
         <Action title={t.sheetPreview} run={() => setShowPhoto(false)} compact />
         <ScrollView contentContainerStyle={{flexGrow: 1}} maximumZoomScale={5} minimumZoomScale={1}
           centerContent pinchGestureEnabled>
-          <Image source={{uri: photo}} style={{flex: 1}} resizeMode="contain" accessibilityLabel={t.selectedPhoto} />
+          <Image source={{uri: originalPhoto}} style={{flex: 1}} resizeMode="contain" accessibilityLabel={t.selectedPhoto} />
         </ScrollView>
       </SafeAreaView>
     </Modal>
@@ -300,7 +325,10 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
             {[table[header?.row ?? 0][editing.column], table[editing.row][header?.column ?? 0]]
               .filter(Boolean).map(isolate).join(' · ')}
           </Text>}
-          {hasSplitDigits(editing.value) && <Text style={[styles.warning, alignment]}>{t.splitDigits}</Text>}
+          {reason && <Text style={[styles.warning, alignment]}>{t[reason]}</Text>}
+          <ScrollView maximumZoomScale={5} minimumZoomScale={1} style={{height:220}}>
+            <Image source={{uri:originalPhoto}} style={{height:220,width:'100%'}} resizeMode="contain" accessibilityLabel={t.selectedPhoto}/>
+          </ScrollView>
           <TextInput editable={!saving} value={editing.value} onChangeText={value => setEditing({...editing, value})}
             autoFocus autoCorrect={false} autoCapitalize="none" multiline
             accessibilityLabel={t.editCell} placeholder={t.blank} placeholderTextColor={color.muted}
