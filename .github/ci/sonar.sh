@@ -24,7 +24,6 @@ export SONAR_TOKEN
 # Isolate scanner output from the read-only checkout and omit GitHub event variables.
 result=0
 docker run --rm --network host -e SONAR_HOST_URL -e SONAR_TOKEN \
-  -v "$PWD:/usr/src:ro" -w /usr/src "$scanner" \
-  -Dsonar.working.directory=/tmp/mousaaid-scan || result=$?
+  -v "$PWD:/usr/src:ro" -w /usr/src "$scanner" || result=$?
 python .github/ci/sonar_report.py
 exit "$result"

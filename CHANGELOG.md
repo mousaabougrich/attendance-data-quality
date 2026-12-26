@@ -3,7 +3,7 @@
 ## 2026-12-26 — Android quality checks
 
 - Codex added a reusable Actions workflow for SonarQube Community Build, API tests, coverage and pull request dependency review. Pinned actions and scanner images, added a package size check and documented the report in apps/mobile/README.md.
-- Parsed both workflow files locally. The previous Android build packaged both verified model files. Check the new hosted jobs, review findings and test the signed APK on ARM64 hardware.
+- Parsed both workflow files locally. The local API run stalled. Hosted run 51949045580 passed 31 Python tests and the SonarQube gate. Added Expo dependency resolution and corrected the container coverage path following scanner warnings. Verify the refreshed report and test the signed APK on ARM64 hardware.
 
 ## 2026-12-26 — Android cloud build and app previews
 

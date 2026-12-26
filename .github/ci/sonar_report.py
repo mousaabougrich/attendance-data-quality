@@ -29,6 +29,8 @@ blockers = [issue for issue in findings if issue.get("severity") == "BLOCKER"
             or any(i["severity"] == "BLOCKER" for i in issue.get("impacts", []))]
 (report / "sonar.json").write_text(json.dumps(
     {"gate": gate, "metrics": measures, "issues": findings}, indent=2), encoding="utf-8")
+print(f"Gate {gate['status']}, {measures['ncloc']} lines, {len(findings)} findings, "
+      f"{len(blockers)} blockers, duplication {measures.get('duplicated_lines_density', 'unknown')}%")
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
     print("## SonarQube Community Build", file=summary)
     print(f"Gate **{gate['status']}** · {len(findings)} open findings · {len(blockers)} blockers\n", file=summary)

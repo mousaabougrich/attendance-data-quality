@@ -33,6 +33,12 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Resolve Expo types without native installation scripts
+        working-directory: apps/mobile
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install CPU test dependencies
         run: |
           python -m pip install -r services/api/requirements.txt \
@@ -42,10 +48,13 @@ jobs:
           OMP_NUM_THREADS: '1'
         run: |
           mkdir -p quality-report
-          python -m coverage run --source=services/api -m unittest discover -s services/api -v
+          python -m coverage run --source=services/api --omit='*/test_*.py' -m unittest discover -s services/api -v
           python -m coverage xml -o coverage.xml
           python -m coverage report > quality-report/python-coverage.txt
+          tail -1 quality-report/python-coverage.txt
           cp coverage.xml quality-report/
+          # Resolve the checkout root inside the scanner container.
+          sed -i "s|<source>$GITHUB_WORKSPACE</source>|<source>/usr/src</source>|g" coverage.xml
       - name: SonarQube scan and quality gate
         run: bash .github/ci/sonar.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
