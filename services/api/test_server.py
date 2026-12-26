@@ -10,6 +10,33 @@ from tempfile import TemporaryDirectory
 
 
 class EndpointTests(unittest.TestCase):
+    def test_health_does_not_load_a_second_model(self):
+        with patch.dict(os.environ, {"MOUSAAID_LOCAL_PREVIEW": "1"}), patch.object(server, "pipeline", None):
+            with TestClient(server.app) as client:
+                self.assertEqual(client.get("/health").status_code, 503)
+                with patch.object(server, "pipeline") as worker:
+                    worker.process.poll.return_value = None
+                    self.assertEqual(client.get("/health").json()["busy"], False)
+                    worker.process.poll.return_value = 1
+                    self.assertEqual(client.get("/health").status_code, 503)
+
+    def test_format_limit_and_orientation_before_inference(self):
+        with TemporaryDirectory() as directory, patch.object(server, "extract_normalized") as model:
+            path = Path(directory) / "upload"
+            image = Image.new("RGB", (800, 400), "white")
+            image.save(path, "GIF")
+            with self.assertRaises(ValueError):
+                server.extract(path)
+            model.assert_not_called()
+            exif = Image.Exif()
+            exif[274] = 6
+            image.save(path, "JPEG", exif=exif)
+            with patch.object(server, "prepare", side_effect=lambda im: (im, False)) as prepare:
+                model.return_value = {"table": []}
+                server.extract(path, "ar")
+                self.assertEqual(prepare.call_args.args[0].size, (400, 800))
+                self.assertEqual(model.call_args.args[1], "ar")
+
     def test_large_photo_is_bounded_before_inference(self):
         with TemporaryDirectory() as directory:
             source = Path(directory) / 'phone.jpg'

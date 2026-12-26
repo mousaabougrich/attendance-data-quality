@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { ActionSheetIOS, Alert, BackHandler, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, BackHandler, Image, Platform, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { importAndroidModels } from './android-models';
 import { offlineFilesReady } from './offline-scan';
 import * as Picker from 'expo-image-picker';
 import { Camera } from 'expo-camera';
 import {Directory, File, Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import {demoWorkbook, sampleId, validMark} from './workbook';
-import { color, layout } from './theme';
-import { Action, Brand, LanguageMenu, Welcome } from './welcome';
-import { isolate, translations, type Language } from './localization';
+import { themed, usePalette, layout } from './theme';
+import { Action, Brand, LanguageMenu, Home, Login } from './welcome';
+import { isolate, supportedLanguage, translations, type Language } from './localization';
 import { DocumentCamera } from './document-camera';
 import { ScanResult } from './scan-result';
 
@@ -22,13 +21,39 @@ const previous: Record<Exclude<Screen, 'welcome'>, Screen> = {
   home: 'welcome', scan: 'home', review: 'home', camera: 'scan', 'scan-result': 'scan',
 };
 
+function languagePreference() {
+  return new File(Paths.document, '.mousaaid-language');
+}
+
+function initialLanguage(): Language {
+  try {
+    const file = languagePreference();
+    if (file.exists && file.size === 2) return supportedLanguage(file.textSync());
+  } catch { /* The language menu stays usable without file access. */ }
+  try {
+    return supportedLanguage(Intl.DateTimeFormat().resolvedOptions().locale);
+  } catch {
+    return 'en';
+  }
+}
+
 function Workspace() {
+  const s=useStyles();
+  const color=usePalette();
   const [screen, setScreen] = useState<Screen>('welcome');
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguage] = useState<Language>(initialLanguage);
+  function chooseLanguage(value: Language) {
+    setLanguage(value);
+    try {
+      const preference = languagePreference();
+      if (!preference.exists) preference.create();
+      preference.write(value);
+    } catch { /* Keep the selection for the session if persistence is unavailable. */ }
+  }
   const t = translations[language];
   const rtl = language === 'ar';
   const alignment = rtl ? s.right : s.left;
-  const [importingModels, setImportingModels] = useState(false);
+
   const [offline, setOffline] = useState(false);
   const [photo,setPhoto]=useState('');
   const [marks,setMarks]=useState(['14','16,5','12']);
@@ -36,6 +61,7 @@ function Workspace() {
   useEffect(() => {
     if (screen === 'welcome') return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (screen === 'home') { logout(); return true; }
       if (screen === 'scan') setPhoto('');
       setScreen(screen === 'camera' && !photo ? 'home' : previous[screen]);
       return true;
@@ -56,41 +82,20 @@ function Workspace() {
     setPhoto(uri);
     setScreen('scan');
   }
-  async function setupModels() {
-    if (importingModels) return;
-    setImportingModels(true);
-    try {
-      if (await importAndroidModels()) Alert.alert(t.offlineModelsReady);
-    } catch {
-      Alert.alert(t.actionFailed, t.offlineImportFailed);
-    } finally {
-      setImportingModels(false);
-    }
-  }
   function readPhoto(onDevice: boolean) {
-    if (onDevice && !offlineFilesReady()) {
-      if (androidOffline) {
-        Alert.alert(t.offlineSetup, t.offlinePick, [
-          {text: t.cancel, style: 'cancel'},
-          {text: t.offlineSetup, onPress: () => { void setupModels(); }},
-        ]);
-      } else {
-        Alert.alert(t.offlineTest, t.offlineFiles);
-      }
+    if (onDevice && !androidOffline && !offlineFilesReady()) {
+      Alert.alert(t.offlineTest, t.offlineFiles);
       return;
     }
     setOffline(onDevice);
     setScreen('scan-result');
   }
-  function more() {
-    const openSample = () => setScreen('review');
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions({
-        options: [t.openSample, t.cancel], cancelButtonIndex: 1,
-      }, index => { if (index === 0) openSample(); });
-    } else {
-      Alert.alert(t.more, undefined, [{text: t.openSample, onPress: openSample}, {text: t.cancel}], {cancelable: true});
-    }
+  function logout() {
+    setPhoto('');
+    setSaved('');
+    setMarks(['14','16,5','12']);
+    setOffline(false);
+    setScreen('welcome');
   }
   async function output(share:boolean) {
     if (!marks.every(validMark)) {
@@ -101,7 +106,7 @@ function Workspace() {
       Alert.alert(t.actionFailed, t.sharingUnavailable);
       return;
     }
-    const bytes=demoWorkbook(marks);
+    const bytes=demoWorkbook(marks, language);
     const directory=share?Paths.cache:Platform.OS==='android'?await Directory.pickDirectoryAsync():Paths.document;
     const name='Mousaaid-demo-'+Date.now()+'.xlsx';
     const file=directory.createFile(name,mime);
@@ -111,25 +116,21 @@ function Workspace() {
   }
   const attempt=(work:()=>Promise<void>)=>()=>work().catch(()=>Alert.alert(t.actionFailed, t.retry));
   if (screen === 'scan-result') {
-    return <SafeAreaView style={s.page}><ScanResult offline={offline} photo={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
+    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult offline={offline} photo={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
   }
   if (screen === 'camera') {
     return <DocumentCamera messages={t} rtl={rtl} onClose={() => setScreen(photo ? 'scan' : 'home')}
       onUsePhoto={selectPhoto} />;
   }
-  return <SafeAreaView style={s.page}><StatusBar barStyle="dark-content" />
-  <ScrollView key={screen} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.body, { direction: rtl ? 'rtl' : 'ltr' }]}>
+  return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} />
+  <ScrollView key={screen} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[s.body, { direction: rtl ? 'rtl' : 'ltr' }]}>
     <View style={s.topBar}>
       <Brand />
-      <LanguageMenu language={language} onChange={setLanguage} />
+      <LanguageMenu language={language} onChange={chooseLanguage} />
     </View>
-    {screen === 'welcome' && <Welcome messages={t} rtl={rtl} onStart={() => setScreen('home')} />}
-    {screen === 'home' && <>
-      <Text accessibilityRole="header" style={[s.title, alignment]}>{t.scan}</Text>
-      <Action title={t.takePhoto} run={attempt(openCamera)} primary />
-      <Action title={t.gallery} run={attempt(pickPhoto)} />
-      <Action title={t.more} run={more} compact />
-    </>}
+    {screen === 'welcome' && <Login t={t} rtl={rtl} onEnter={() => setScreen('home')} />}
+    {screen === 'home' && <Home t={t} rtl={rtl} camera={attempt(openCamera)} gallery={attempt(pickPhoto)}
+      sample={() => setScreen('review')} logout={logout} />}
     {screen === 'review' && <>
       <Text accessibilityRole="header" style={[s.title, alignment]}>{t.review}</Text>
       <Text style={[s.sub, alignment]}>{t.sampleDetails}</Text>
@@ -137,33 +138,36 @@ function Workspace() {
         <TextInput accessibilityLabel={t.markFor+' '+sampleId(i)} keyboardType="decimal-pad" value={mark} style={s.input}
         onChangeText={v=>{setSaved('');setMarks(values=>values.map((old,j)=>j===i?v:old));}}/></View>)}</View>
       {!marks.every(validMark) && <Text style={[s.sub, alignment]}>{t.invalidMark}</Text>}
-      <Action title={t.save} run={attempt(()=>output(false))} primary/>
-      <Action title={t.share} run={attempt(()=>output(true))}/>
+      <Action title={t.save} icon="sheet" run={attempt(()=>output(false))} primary/>
+      <Action title={t.share} icon="forward" flip={rtl} run={attempt(()=>output(true))}/>
       {!!saved && <Text accessibilityLiveRegion="polite" style={[s.sub, alignment]}>{t.saved(saved)}{Platform.OS === 'ios' ? ' ' + t.savedIOS : ''}</Text>}
       <Action title={t.backWorkspace} compact run={()=>setScreen('home')}/>
     </>}
     {screen === 'scan' && <>
       <Action title={t.backWorkspace} run={() => { setPhoto(''); setScreen('home'); }} compact />
-      <Image accessibilityLabel={t.selectedPhoto} source={{uri:photo}} style={s.photo} resizeMode="contain"/>
-      <Action title={t.extractPhoto} run={() => readPhoto(androidOffline)} disabled={importingModels} primary />
+      <Text accessibilityRole="header" style={[s.title,alignment]}>{t.reviewPhoto}</Text>
+      <View style={s.frame}><Image accessibilityLabel={t.selectedPhoto} source={{uri:photo}} style={s.photo} resizeMode="contain"/></View>
+      {!androidOffline && <Text style={[s.sub, alignment]}>{t.previewPrivacy}</Text>}
+      <Action title={t.extractPhoto} icon="scan" run={() => readPhoto(androidOffline)} primary />
       {Platform.OS === 'ios' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
         <Action title={t.offlineTest} run={() => readPhoto(true)} />}
-      <Action title={t.retakePhoto} run={attempt(openCamera)} compact />
-      <Action title={t.gallery} run={attempt(pickPhoto)} compact />
+      <Action title={t.retakePhoto} icon="camera" run={attempt(openCamera)} compact />
+      <Action title={t.gallery} icon="gallery" run={attempt(pickPhoto)} compact />
     </>}
   </ScrollView></SafeAreaView>;
 }
 export default function App(){return <SafeAreaProvider><Workspace/></SafeAreaProvider>;}
-const s=StyleSheet.create({
+const useStyles=themed(color=>StyleSheet.create({
   page:{flex:1,backgroundColor:color.white},
   topBar:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:12},
   body:{paddingHorizontal:layout.inset,paddingTop:16,paddingBottom:24,gap:20,width:'100%',maxWidth:560,alignSelf:'center'},
-  title:layout.title,
+  title:{...layout.title,color:color.ink},
+  frame:{borderWidth:1,borderColor:color.line,backgroundColor:color.paper,padding:12,borderRadius:25,boxShadow:'0 5px 15px '+color.shade},
   sub:{fontSize:16,lineHeight:24,color:color.muted},
   card:{gap:12,padding:18,borderRadius:20,borderCurve:'continuous',backgroundColor:color.paper,borderWidth:1,borderColor:color.line},
-  label:{fontSize:16,fontWeight:'600',color:color.ink},
+  label:{fontSize:16,fontWeight:'600',color:color.ink,flexShrink:1},
   right:{textAlign:'right',writingDirection:'rtl',letterSpacing:0},
   left:{textAlign:'left',writingDirection:'ltr'},
-  photo:{width:'100%',height:340},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
-  input:{borderWidth:1,borderColor:color.line,borderRadius:10,backgroundColor:color.white,color:color.ink,padding:10,fontSize:18,minWidth:78,minHeight:48,textAlign:'center',fontVariant:['tabular-nums']}
-});
+  photo:{width:'100%',height:304,borderRadius:14},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
+  input:{borderWidth:1,borderColor:color.line,borderRadius:10,backgroundColor:color.white,color:color.ink,padding:10,fontSize:18,minWidth:78,maxWidth:'50%',minHeight:48,textAlign:'center',writingDirection:'ltr',fontVariant:['tabular-nums']}
+}));

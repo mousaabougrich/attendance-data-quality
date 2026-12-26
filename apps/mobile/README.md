@@ -4,17 +4,23 @@ Read the [engineering standards](../../README.md#engineering-standards) before c
 
 From this directory run `npm ci` then `npm start -- --go --lan`. For an iPhone preview, install Expo Go for SDK 58, connect the phone to the same Wi-Fi as the PC, and sign in to the same account in Expo Go and with `npx expo login` on the PC. Scan the terminal QR code with the iPhone camera. Run `npm run check` to check TypeScript.
 
-Open the compact language menu in the top bar to choose English, Français, or العربية. The change applies immediately for the current session. Arabic uses a right-to-left layout. Add new interface copy to all three languages in `localization.ts`. Marks accept decimal points, French decimal commas, and Arabic digits and decimal marks.
+Mousaaid starts in the phone's language when it supports English, Français or العربية. The top menu changes it immediately and saves the selection locally. Arabic controls read right to left. Each cell follows its own text direction and the columns stay in the order of the photo. Add interface copy to all three languages in `localization.ts`. Structured marks accept decimal points, French decimal commas and Arabic digits and decimal marks.
 
-From the greeting, open the workspace and take a photo or choose one from Photos. The top menu switches the interface language. More opens the sample workbook. Frame all four corners in the camera guide, confirm the photo and press Convert to Excel.
+Use `admin` in both demo fields to enter the workspace. This is a local simulation with no account, stored credentials or server authorization. Sign out from the workspace to reset the demo. The system appearance selects the light or dark palette. Camera capture always uses a dark viewfinder for contrast.
+
+Drag horizontally across the scanner or camera to rotate its 3D mesh. Expo GL renders on first display and on drag. A bundled render covers startup and unavailable graphics contexts. The gallery and sample shortcuts use static renders of the corresponding meshes in `scanner-model.ts`. Run `node --test design.test.mjs table-review.test.mjs` to check geometry, credentials, language coverage and review behavior.
+
+Choose the camera, gallery or sample class directly in the workspace. Frame all four corners in the camera guide, confirm the photo and press **Read sheet**.
 
 Start the local GPU service from services/api with `.\.venv-paddle\Scripts\python.exe start_backend.py --lan`. Keep Expo and the GPU service on the same LAN as the phone. Expo supplies the host automatically. The development endpoint uses no token. All three languages use PaddleOCR-VL 1.8. The app sends the selected image as a normalized JPEG and creates the workbook locally.
 
-Scroll the extracted table vertically and horizontally to compare names, dates and marks. View photo opens the original image. Review student names is available when a name header is recognized. Save names writes the draft to the workbook. Cancel discards it. Share or save Excel opens the system share sheet for Files or another installed app. The workbook preserves source column order, text IDs and blank cells. Massar template export awaits a representative workbook.
+Scroll the extracted table vertically and horizontally to compare names, dates and marks. View photo opens the original image. Tap any cell, including a blank, to correct it. Split digits such as `1 4.5` receive a review label. The app never joins them automatically. Review student names is available when a name header is recognized. Check IDs even when they appear to the right of names. Save writes the correction to Excel and the PDF preview data. Cancel discards the draft. Share or save Excel opens the system share sheet for Files or another installed app. The workbook preserves source column order, literal OCR text IDs and blank cells. Massar template export awaits a representative workbook.
 
 For device acceptance, use a fictional attendance sheet. Check English, French and Arabic layouts, large text, keyboard access and the camera guide. Cancel one name edit, save another, share to Files and reopen the workbook. Compare all cells with the extraction. Disconnect the preview service once and verify Retry retains the selected photo. Record device and actual outcomes in the changelog.
 
-Choose **Read sheet** to process a photo. The preview reports a detected crop and gives specific retake advice for very small, low-contrast or blurry images. After saving corrections, share the reviewed table as Excel or as a landscape PDF. The native print engine creates the PDF on the phone in its temporary cache. Wide tables continue on additional pages with the first column repeated.
+The preview reports elapsed time and detected crops and gives specific retake advice for very small, low-contrast or blurry images. After saving corrections, share the reviewed table as Excel or as a landscape PDF. The native print engine creates the PDF on the phone in its temporary cache. Wide tables repeat the recognized ID column (otherwise the first column) and the recognized name on every page band.
+
+Run `node --test table-review.test.mjs` with Node 24 and `python test_exports.py -v` with openpyxl after installing mobile dependencies. The latter reopens synthetic XLSX files and checks the HTML sent to native printing. Device printing and sharing still require a phone. Use Expo Go for this LAN preview on either platform. An existing offline APK cannot connect to the PC.
 
 ## Offline iPhone experiment
 
@@ -28,10 +34,24 @@ Disconnect from the PC and enable airplane mode. Open the installed app, select 
 
 ## Offline Android family test
 
+Open [Android offline](https://github.com/mousaabougrich/attendance-data-quality/actions/workflows/android.yml) and choose **Run workflow** on main. Mobile pushes to main run the same pipeline. Pull requests run checks only. After both jobs pass, download **Mousaaid.apk** from the run summary within three days. The intermediate runtime is only for the packaging job.
+
+Each cloud run generates a fresh test key. Use a clean test device or profile. Android cannot update a differently signed installation in place. Export any work before uninstalling a previous build. The family signing key stays local. The pipeline verifies the package and requires an airplane-mode phone test to confirm recognition.
+
 The ARM64 family build embeds the JavaScript bundle, disables updates and removes Android's internet permission. Recognition runs on the phone using the same two pinned PaddleOCR-VL 1.8 files. It currently uses two CPU threads and processes the full frame. A close, clear photo helps. The first test should use a fictional sheet.
 
 Set `MOUSAAID_ANDROID_OFFLINE=1` for both Android prebuild and Gradle. From this directory run `npx expo prebuild --platform android --no-install`, then `.\android\gradlew.bat -p android :app:assembleRelease --max-workers 2 "-PreactNativeArchitectures=arm64-v8a" "-PrnllamaBuildFromSource=false" "-PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm"` with JDK 17 and the Android SDK installed. Use a dedicated test signing key when distributing the APK. Generated native files and signing keys stay local. On Windows, use a short Gradle cache path such as a local drive mapping to avoid Ninja filename limits. Offline prebuild shortens the CMake output paths for the app and its native libraries.
 
-Send the signed APK and both original GGUF files together. Unpack them locally on the phone. The two model files occupy 1.82 GB and are imported into private app storage. Allow space for both the original and the imported copies during setup. Install Mousaaid Offline, select a photo and tap **Read sheet**. Follow **Import model files** to choose the model and then the projector. Tap **Read sheet** again. Both the import and recognition can run in airplane mode. Tap **Save Excel** or **Save PDF** and pick a folder on the phone.
+If Windows reports a CMake library under OneDrive as "not a regular file", append `-I "$PWD\onedrive.gradle" --no-watch-fs` to the Gradle command in PowerShell. This makes regular copies of the generated native libraries before packaging.
+
+The Gradle APK is an intermediate file. Use Python 3.11+ with JDK 17 on PATH to embed the two pinned files, align the APK and sign with the family key. Use local paths outside source control. The password file holds the keystore password on one line. Keep it and the key private. From apps/mobile run
+
+```sh
+python package_offline.py --base android/app/build/outputs/apk/release/app-release.apk --models ../../services/api/models/vl-1.8-gguf --license /path/to/PaddleOCR-LICENSE.txt --tools /path/to/sdk/build-tools/37.0.0 --keystore /path/to/family.p12 --password-file /private/password.local --output /path/to/output/Mousaaid.apk
+```
+
+The packager checks the offline config, embedded loader, native reader, APK signature, alignment, manifest permissions and model SHA-256 values before publishing the output. Run `node --test android-models.test.mjs` for simulated interruption, reuse and low-space cases. Keep the installer under 2 GB and test the actual signed file on ARM64 hardware.
+
+Send only the final **Mousaaid.apk**. Allow roughly 6 GB free before downloading for the installer, installed package and private model copies. Install, turn on airplane mode, enter `admin` in both demo fields, choose a photo and tap **Read sheet**. Keep the app open while the first scan streams 1.82 GB from the APK into private storage. No PC, downloads, or model selection are needed. Later scans reuse the files. After an interrupted setup, retry to resume from the last complete file. Tap **Save Excel** or **Save PDF** and choose a folder. Delete the downloaded APK after installation to reclaim space. Earlier builds that imported files manually may still store their own copies.
 
 Record the phone model, Android version, scan time shown on screen, any memory failure, and whether the exported student/date cells match the original. Test several consecutive scans and open both exported formats before relying on the package with real data.

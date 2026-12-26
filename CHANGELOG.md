@@ -1,5 +1,26 @@
 # Change history and handoffs
 
+## 2026-12-26 — Android cloud build and app previews
+
+- Codex added the Android Actions workflow, bundled license, multilingual README previews and mobile test instructions. Cloud builds use temporary signing keys.
+- TypeScript, 15 mobile tests and three synthetic export checks passed locally. Verify the first hosted build and run a clean airplane-mode scan on ARM64 before sharing with testers.
+
+## 2026-12-26 — Single APK checkpoint (paused by request)
+
+- Codex changed apps/mobile Android model setup, scan, localization and README. Added package_offline.py, onedrive.gradle and android-models.test.mjs. No UI redesign. TypeScript, 17-module cycle check, 15 Node tests and 3 export tests passed. Compiled bundle contains the new loader. No phone connected.
+
+## 2026-12-26 — 3D workspace and simulated sign-in
+
+- Codex redesigned the mobile sign-in, workspace, camera, photo confirmation and table review. Added the local admin demo, language-specific copy, system light and dark palettes, on-demand Expo GL scanner and camera meshes, rendered fallbacks, illustrated shortcuts and vector controls. The demo provides no authentication or protection for the LAN endpoint.
+- Verified TypeScript, 12 login, geometry, translation and table tests, three export tests, and an acyclic 17-module app graph. Checked English, French and Arabic web layout previews with fallback art and separately rendered the meshes using WebGL. iOS and Android Expo manifests selected automatic appearance and both JS bundles returned HTTP 200. The live GPU worker matched all 36 synthetic printed cells.
+- Next, check real phone graphics, rotation by touch, keyboard and large text, camera framing, live theme changes and native export. Rebuild the separate offline package before distributing these changes.
+
+## 2026-12-24 — Multilingual phone preview on CUDA
+
+- Codex and the mobile, export and recognition contributors updated the mobile language preference, Arabic and mixed-direction table review, any-cell corrections, split-digit warnings, Excel/PDF identity columns and translated export labels. The API validates and resizes in one decode, handles mixed-script markup, exposes worker health and includes a multilingual HTTP probe. No weights changed.
+- Verified 31 API tests, six mobile review tests, three workbook and print HTML tests, TypeScript and the mobile import graph. Expo returned iOS and Android bundles over LAN. Reopened six workbooks from live printed scans before and after synthetic edits. Every cell matched. [Probe results and handwriting limitations](docs/models/paddle-vl18/README.md).
+- Next, test the iPhone and Android camera, keyboard, cancellation, persistence, native PDF output and sharing on physical phones. Score additional consented photos and obtain a representative Massar template before claiming import compatibility. The separate offline APK has not been rebuilt.
+
 ## 2026-12-12 — Offline Android family test build
 
 - Codex added an ARM64 Android configuration for on-device PaddleOCR-VL 1.8. The app imports the same two model files from local storage, runs recognition with two CPU threads, and saves Excel and PDF through the Android folder picker. The build configuration removes internet permission, disables updates and disables backup.

@@ -4,13 +4,16 @@ from paddle_adapter import TableParser
 
 
 def parse_table(content):
+    # Direction marks outside the table are formatting, never another column.
+    # Preserve the original script, digit shapes and order inside every cell.
     if '<table' in content.lower():
         if content.lower().count('<table') != 1:
             raise ValueError('Photograph one table at a time.')
         if '</table>' not in content.lower():
             raise ValueError('Incomplete table. Retake the photo.')
-        parser = TableParser()
+        parser = TableParser(expand_columns=True)
         parser.feed(content)
+        parser.close()
         if parser.spanned:
             raise ValueError('Merged HTML cells need review.')
         rows = parser.rows
@@ -29,8 +32,8 @@ def parse_table(content):
                 rows.append(row)
                 row, current = [], None
             elif current is not None:
-                current += token
-            elif token.strip():
+                current += re.sub(r'<br\s*/?>', ' ', token, flags=re.IGNORECASE)
+            elif re.search(r'[^\s\ufeff\u200e\u200f\u061c]', token):
                 raise ValueError('Unrecognized table output.')
         if row or current is not None:
             raise ValueError('Incomplete table output. Retake the photo.')

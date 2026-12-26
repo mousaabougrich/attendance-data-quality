@@ -9,7 +9,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
-from scan_marks import read_image
+from scan_marks import MAX_PIXELS
 from document_photo import prepare, PhotoQualityError
 
 @asynccontextmanager
@@ -27,13 +27,16 @@ pipeline = None
 
 
 def extract(path, language="en"):
-    read_image(path)
-    # Bound the actual file given to Paddle, not only the validation thumbnail.
+    if path.stat().st_size > 20_000_000:
+        raise ValueError("The image exceeds the 20 MB limit.")
     with TemporaryDirectory() as directory:
         normalized = Path(directory) / "normalized.jpg"
-        with Image.open(path) as image:
-            image = ImageOps.exif_transpose(image).convert("RGB")
-            image.thumbnail((1600, 1600))
+        with Image.open(path) as source:
+            if source.format not in {"JPEG", "PNG"} or source.width * source.height > MAX_PIXELS:
+                raise ValueError("Use a JPEG or PNG within the 24 megapixel limit.")
+            # Validate before decoding, then shrink before making RGB and EXIF copies.
+            source.thumbnail((1600, 1600))
+            image = ImageOps.exif_transpose(source).convert("RGB")
             image, cropped = prepare(image)
             image.save(normalized, "JPEG", quality=95)
         result = extract_normalized(normalized, language)
@@ -50,6 +53,14 @@ def get_engine():
 
 def extract_normalized(path, language):
     return get_engine().extract(path)
+
+
+@app.get("/health")
+async def health():
+    if (os.environ.get("MOUSAAID_LOCAL_PREVIEW") != "1" or pipeline is None
+            or pipeline.process.poll() is not None):
+        raise HTTPException(503, "GPU worker unavailable.")
+    return {"engine": "PaddleOCR-VL 1.8 CUDA", "busy": busy.locked()}
 
 
 @app.post("/extract")

@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { parseOfflineTable } from './offline-table';
 import type { LlamaContext } from 'llama.rn';
@@ -9,10 +9,12 @@ export const offlineWeights = [
   { name: model + '.gguf', bytes: 935768736 },
   { name: model + '-mmproj.gguf', bytes: 881770560 },
 ] as const;
+export const modelRoot = Platform.OS === 'android'
+  ? new Directory(Paths.document, 'bundled-vl18-v1') : Paths.document;
 let running = false;
 
 export function offlineFilesReady() {
-  return offlineWeights.every(({name, bytes}) => new File(Paths.document, name).size === bytes);
+  return offlineWeights.every(({name, bytes}) => new File(modelRoot, name).size === bytes);
 }
 
 export async function offlineScan(uri: string, signal: AbortSignal) {
@@ -35,12 +37,12 @@ export async function offlineScan(uri: string, signal: AbortSignal) {
     } finally { image.release(); }
     check();
     context = await initLlama({
-      model: new File(Paths.document, model + '.gguf').uri, n_ctx: 4096,
+      model: new File(modelRoot, model + '.gguf').uri, n_ctx: 4096,
       n_gpu_layers: Platform.OS === 'ios' ? 99 : 0, n_threads: 2, n_batch: 256, n_ubatch: 128, ctx_shift: false,
     });
     check();
     const enabled = await context.initMultimodal({
-      path: new File(Paths.document, model + '-mmproj.gguf').uri, use_gpu: Platform.OS === 'ios',
+      path: new File(modelRoot, model + '-mmproj.gguf').uri, use_gpu: Platform.OS === 'ios',
     });
     if (!enabled || !(await context.getMultimodalSupport()).vision) throw Error('Vision unavailable');
     check();

@@ -6,31 +6,55 @@ from scan_marks import NAME_HEADERS, MARK_HEADERS, normalize_header, parse_mark
 
 
 class TableParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, expand_columns=False):
         super().__init__()
+        self.expand_columns = expand_columns
+        self.colspan = 1
         self.rows = []
-        self.row = []
+        self.row = None
         self.cell = None
         self.spanned = False
 
     def handle_starttag(self, tag, attrs):
         if tag == "tr":
+            if self.row is not None:
+                raise ValueError("Incomplete table row.")
             self.row = []
         elif tag in {"td", "th"}:
-            if any(key in {"rowspan", "colspan"} and value != "1" for key, value in attrs):
-                self.spanned = True
+            if self.row is None or self.cell is not None:
+                raise ValueError("Incomplete table cell.")
+            self.colspan = 1
+            for key, value in attrs:
+                if key == "colspan" and self.expand_columns:
+                    if not re.fullmatch(r"[1-9][0-9]?", value or ""):
+                        raise ValueError("Invalid column span.")
+                    self.colspan = int(value)
+                elif key in {"rowspan", "colspan"} and value != "1":
+                    self.spanned = True
+            if self.expand_columns and len(self.row) + self.colspan > 60:
+                raise ValueError("Table exceeds the preview column limit.")
             self.cell = []
+        elif tag == "br" and self.cell is not None:
+            self.cell.append(" ")
 
     def handle_data(self, value):
         if self.cell is not None:
             self.cell.append(value)
 
     def handle_endtag(self, tag):
-        if tag in {"td", "th"} and self.cell is not None:
+        if tag in {"td", "th"}:
+            if self.cell is None:
+                raise ValueError("Incomplete table cell.")
             self.row.append(" ".join("".join(self.cell).split()))
+            self.row.extend([""] * (self.colspan - 1))
             self.cell = None
-        elif tag == "tr" and self.row:
+        elif tag == "tr":
+            if not self.row or self.cell is not None:
+                raise ValueError("Incomplete table row.")
             self.rows.append(self.row)
+            self.row = None
+        elif tag == "table" and self.row is not None:
+            raise ValueError("Incomplete table row.")
 
 
 def _predicted_tables(value):

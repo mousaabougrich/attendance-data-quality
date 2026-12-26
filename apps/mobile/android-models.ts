@@ -1,22 +1,32 @@
-import * as Picker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
-import { offlineWeights, offlineFilesReady } from './offline-scan';
+import { Directory, File, Paths } from 'expo-file-system';
+import { copyAsync } from 'expo-file-system/legacy';
+import { modelRoot, offlineWeights, offlineFilesReady } from './offline-scan';
 
-export async function importAndroidModels() {
-  for (const { name, bytes } of offlineWeights) {
-    const destination = new File(Paths.document, name);
-    if (destination.size === bytes) continue;
-    const pick = await Picker.getDocumentAsync({ copyToCacheDirectory: true });
-    if (pick.canceled) return false;
-    const asset = pick.assets[0];
-    const cached = new File(asset.uri);
+let pending: Promise<void> | undefined;
+
+async function unpack() {
+  const root = new Directory(modelRoot);
+  root.create({idempotent: true});
+  for (const {name, bytes} of offlineWeights) {
+    const target = new File(root, name);
+    const partial = new File(root, name + '.part');
+    if (partial.exists) partial.delete();
+    if (target.size === bytes) continue;
+    if (target.exists) target.delete();
+    if (Paths.availableDiskSpace < bytes + 64 * 1024 * 1024) throw Error('Storage full');
     try {
-      if (asset.name !== name || cached.size !== bytes) throw Error('Incorrect model file');
-      if (destination.exists) destination.delete();
-      cached.move(destination);
-    } finally {
-      if (cached.exists && cached.uri !== destination.uri) cached.delete();
+      // Android streams APK assets natively. Never allocate a GGUF in JS.
+      await copyAsync({from: 'asset:///ocr/' + name, to: partial.uri});
+      if (partial.size !== bytes) throw Error('Incomplete model');
+      partial.move(target);
+    } catch (error) {
+      if (partial.exists) partial.delete();
+      throw error;
     }
   }
-  return offlineFilesReady();
+  if (!offlineFilesReady()) throw Error('Missing bundled reader');
+}
+
+export function prepareAndroidModels() {
+  return pending ??= unpack().finally(() => { pending = undefined; });
 }

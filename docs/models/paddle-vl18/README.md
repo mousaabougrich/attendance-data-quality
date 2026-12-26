@@ -1,5 +1,17 @@
 # PaddleOCR-VL 1.8 attendance diagnostic
 
+## Multilingual preview check, 2026-12-24
+
+Same pinned weights and CUDA runtime below. The service now bounds a single decoded photo before EXIF normalization. The VL parser accepts bounded horizontal HTML spans, multiline labels and external direction controls. It preserves physical column order. Run `smoke_backend.py` against a running server on the RTX 3050 Laptop GPU. The three fixtures are defined in that script. Each contains one header and three fictional records including a leading-zero ID, decimal, zero and blank. The Arabic fixture places IDs on the right.
+
+| Language | Exact cells | Local HTTP seconds |
+| --- | ---: | ---: |
+| English | 12/12 | 1.85 |
+| French | 12/12 | 0.94 |
+| Arabic | 12/12 | 1.01 |
+
+One request per synthetic printed sheet, excluding model load. No phone network or field accuracy estimate. On two separate composed MNIST-digit probes from `language_fixtures.py`, Latin labels gave 3/3 exact grade strings (0.85 s) and Arabic labels gave 2/3 (1.38 s). The Arabic-label decimal read `1 4.5` instead of `14.5`. The mobile app highlights this pattern for review without changing the value. These are Western digit crops, not naturally handwritten Arabic. Peak memory and repeated latency percentiles were not measured.
+
 ## Local preview integration
 
 On 2026-12-11 the persistent VL engine was wired to POST /extract for phone testing. Full 19/19 CUDA offload was confirmed again and a real HTTP request preserved all 37 absence-to-ID/date associations. Output includes the spanning title and unchanged empty cells. Input is capped to 1000 pixels in the VL worker and generation to 2500 tokens. Names can be corrected in the mobile preview before sharing.

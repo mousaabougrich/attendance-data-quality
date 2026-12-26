@@ -14,7 +14,7 @@ In the earlier PP-Structure experiment, the actual inference file is EXIF-correc
 
 The Latin pipeline returns `table` as a rectangular string matrix for a single unmerged table (up to 601 rows and 60 columns). This supports attendance and other tables without requiring name/mark headers. Existing `rows` observations are also returned when name/mark mapping is possible. The phone prioritizes full-table export, preserving headers, cell text and empty cells. OCR content still requires manual checking. Unexpected failures log exception type and stack locations only, excluding exception messages and recognized content. An undecodable upload now has a specific JPEG preparation error; it must not be described as an OCR quality failure.
 
-Run `.\.venv-paddle\Scripts\python.exe -m unittest test_server test_paddle_adapter test_reconcile -v` for the endpoint and adapter checks. Run `smoke_backend.py` for the real model HTTP test, using generated artifacts/comparison-fixtures/clean.jpg.
+Run `.\.venv-paddle\Scripts\python.exe -m unittest test_server test_document_photo test_vl_table test_paddle_adapter test_runtime_policy test_reconcile -v` for local regressions. With the preview running, GET `/health` on port 8082 returns the engine name and busy flag or HTTP 503 if the worker is absent. Run `.\.venv-paddle\Scripts\python.exe smoke_backend.py` to send three generated English, French and Arabic JPEGs to that worker. It uses the local Windows Arial font, arabic-reshaper and python-bidi. Compare the exact cells in the ignored `artifacts/multilingual-preview` directory. A mismatch returns a nonzero exit code. Keep the preview limited to trusted Wi-Fi and fictional data.
 
 ## Run the local mark-sheet converter
 

@@ -1,0 +1,122 @@
+name: Android offline
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/android.yml'
+      - 'docs/models/paddle-vl18/PaddleOCR-LICENSE.txt'
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/mobile
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      MOUSAAID_ANDROID_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+      RNLLAMA_SKIP_POSTINSTALL: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check mobile UI, offline setup and spreadsheet exports
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          node --test *.test.mjs
+          python -m pip install openpyxl==3.1.5
+          python test_exports.py -v
+      - uses: actions/setup-java@v5
+        if: github.event_name != 'pull_request'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile ARM64 release
+        if: github.event_name != 'pull_request'
+        env:
+          NODE_ENV: production
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+          npx --no-install expo prebuild --platform android --no-install
+          bash android/gradlew -p android :app:assembleRelease --max-workers 2 \
+            -PreactNativeArchitectures=arm64-v8a -PrnllamaBuildFromSource=false \
+            -PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: intermediate-runtime
+          path: |
+            apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+            apps/mobile/node_modules/llama.rn/LICENSE
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
+
+  package:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: intermediate-runtime
+          path: apps/mobile
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Retrieve pinned PaddleOCR-VL 1.8 weights
+        run: |
+          sdkmanager "build-tools;37.0.0"
+          base=https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2
+          for file in PaddleOCR-VL-1.8-GGUF{,-mmproj}.gguf; do
+            curl --fail --location --silent --show-error --retry 4 "$base/$file" -o "$RUNNER_TEMP/$file"
+          done
+      - name: Sign with a disposable test key and verify the embedded models
+        run: |
+          umask 077
+          openssl rand -hex 24 > "$RUNNER_TEMP/pass"
+          keytool -genkeypair -alias preview -keyalg RSA -keysize 3072 -validity 365 \
+            -keystore "$RUNNER_TEMP/test.p12" -storepass:file "$RUNNER_TEMP/pass" \
+            -storetype PKCS12 -dname "CN=Mousaaid Test"
+          python package_offline.py --base android/app/build/outputs/apk/release/app-release.apk \
+            --models "$RUNNER_TEMP" --license ../../docs/models/paddle-vl18/PaddleOCR-LICENSE.txt \
+            --tools "$ANDROID_HOME/build-tools/37.0.0" --keystore "$RUNNER_TEMP/test.p12" \
+            --password-file "$RUNNER_TEMP/pass" --output Mousaaid.apk
+          sha256sum Mousaaid.apk >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: apps/mobile/Mousaaid.apk
+          archive: false
+          retention-days: 3
+          if-no-files-found: error

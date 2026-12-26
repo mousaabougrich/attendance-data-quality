@@ -1,0 +1,14 @@
+allprojects {
+    tasks.configureEach { task ->
+        if (task.name.startsWith("buildCMake")) {
+            task.doNotTrackState("OneDrive tags native dependencies as reparse points")
+            task.doLast {
+                project.fileTree(project.layout.buildDirectory.dir("intermediates/cxx")).matching {include "**/*.so"}.each { file ->
+                    def temp = new File(file.parentFile, file.name+".copy")
+                    file.withInputStream { input -> temp.withOutputStream { output -> output << input } }
+                    java.nio.file.Files.move(temp.toPath(),file.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
+            }
+        }
+    }
+}

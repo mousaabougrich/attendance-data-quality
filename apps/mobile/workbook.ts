@@ -1,45 +1,76 @@
 import { strToU8, zipSync } from 'fflate';
+import { translations, type Language } from './localization';
+import { findNameHeader } from './table-review';
 
-// Preview workbook for the synthetic roster. Only validated numeric marks enter XML.
-export function demoWorkbook(marks: string[]) {
-  if (!marks.every(validMark)) throw Error('Enter marks between 0 and 20.');
-  return marksWorkbook(marks.map((mark, i) => ({ name: sampleId(i), mark })));
+type RecordMark = { name: string; mark: string; issues?: string[] };
+
+export function demoWorkbook(marks: string[], language: Language = 'en') {
+  if (!marks.every(validMark)) throw Error(translations[language].invalidMark);
+  return marksWorkbook(marks.map((mark, i) => ({ name: sampleId(i), mark })), language);
 }
 
-export function marksWorkbook(records: { name: string; mark: string; issues?: string[] }[]) {
-  return createWorkbook(records);
+export function marksTable(records: RecordMark[], language: Language = 'en'): string[][] {
+  const t = translations[language];
+  const warnings = new Map([
+    ['Check name', t.exportCheckName], ['Check student ID', t.exportCheckId],
+    ['Blank mark', t.exportBlank], ['Blank or unreadable mark', t.exportBlank],
+    ['Check mark', t.exportCheckMark], ['Low-confidence mark', t.exportCheckMark],
+    ['Numeric recognizers disagree', t.exportCheckMark], ['Confirm image and student match', t.exportConfirm],
+  ]);
+  return [[t.student, t.exportMark, t.exportReview], ...records.map(({ name, mark, issues = [] }) => {
+    const review = new Set(issues.map(issue => warnings.get(issue) ?? issue));
+    if (!validMark(mark)) review.add(mark ? t.exportCheckMark : t.exportBlank);
+    return [name, mark, [...review].join(language === 'ar' ? '، ' : ', ')];
+  })];
 }
 
-export function tableWorkbook(table: string[][]) {
-  return createWorkbook([], table);
+export function marksWorkbook(records: RecordMark[], language: Language = 'en') {
+  return structuredMarksTableWorkbook(marksTable(records, language), language);
 }
 
-function createWorkbook(records: { name: string; mark: string; issues?: string[] }[], table?: string[][]) {
+export function structuredMarksTableWorkbook(table: string[][], language: Language = 'en') {
+  return createWorkbook(table, translations[language].exportSheet, true);
+}
+
+export function tableWorkbook(table: string[][], language: Language = 'en') {
+  return createWorkbook(table, translations[language].exportTable, false);
+}
+
+function escapeText(value: string) {
+  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '\ufffd')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r/g, '&#13;');
+}
+
+function createWorkbook(table: string[][], title: string, structuredMarks: boolean) {
   const ns = 'http://schemas.openxmlformats.org/';
   const sheet = 'spreadsheetml/2006/main';
   const rel = ns + 'officeDocument/2006/relationships';
   const relationships = (type: string, target: string) =>
     `<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${rel}/${type}" Target="${target}"/></Relationships>`;
-  const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const text = (ref: string, value: string) =>
-    `<c r="${ref}" t="inlineStr"><is><t>${escape(value)}</t></is></c>`;
-  const rows = records.map(({ name, mark, issues = [] }, i) => {
-    const r = i + 2;
-    const value = validMark(mark)
-      ? `<c r="B${r}"><v>${Number(normalizeMark(mark))}</v></c>`
-      : text('B'+r, mark);
-    const review = [...issues];
-    if (!validMark(mark)) review.push(mark ? 'Check value' : 'Blank or unreadable');
-    return `<row r="${r}">${text('A'+r, name)}${value}${text('C'+r, review.join(', '))}</row>`;
+  const header = findNameHeader(table);
+  const widths: number[] = table[0].map((_, i) => i === header?.column ? 28 : 11);
+  const rows = table.map((row, r) => {
+    const cells = row.map((value, c) => {
+      const ref = columnName(c) + (r+1);
+      if (!value) return `<c r="${ref}"/>`;
+      widths[c] = Math.max(widths[c], Math.min(52, value.length + 4));
+      // Only a known mark field may become numeric. OCR tables contain text IDs, dates and raw decimal forms.
+      if (structuredMarks && r > 0 && c === 1 && validMark(value)) {
+        return `<c r="${ref}"><v>${Number(normalizeMark(value))}</v></c>`;
+      }
+      return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeText(value)}</t></is></c>`;
+    });
+    return `<row r="${r+1}">${cells.join('')}</row>`;
   });
+  const columns = widths.map((width, i) =>
+    `<col min="${i+1}" max="${i+1}" width="${width}" customWidth="1"/>`).join('');
+  const frozen = header ? `<pane ySplit="${header.row+1}" topLeftCell="A${header.row+2}" activePane="bottomLeft" state="frozen"/>` : '';
   const files = {
     '[Content_Types].xml': `<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
     '_rels/.rels': relationships('officeDocument','xl/workbook.xml'),
-    'xl/workbook.xml': `<workbook xmlns="${ns}${sheet}" xmlns:r="${rel}"><sheets><sheet name="Marks" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/workbook.xml': `<workbook xmlns="${ns}${sheet}" xmlns:r="${rel}"><sheets><sheet name="${title}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     'xl/_rels/workbook.xml.rels': relationships('worksheet','worksheets/sheet1.xml'),
-    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${ns}${sheet}"><sheetData>${table ? table.map((row, r) =>
-      `<row r="${r+1}">${row.map((value, c) => text(columnName(c)+(r+1), value)).join('')}</row>`
-    ).join('') : `<row r="1">${text('A1','Student')}${text('B1','Mark')}${text('C1','Review')}</row>${rows.join('')}`}</sheetData></worksheet>`,
+    'xl/worksheets/sheet1.xml': `<worksheet xmlns="${ns}${sheet}"><sheetViews><sheetView workbookViewId="0" rightToLeft="0">${frozen}</sheetView></sheetViews><cols>${columns}</cols><sheetData>${rows.join('')}</sheetData></worksheet>`,
   };
   return zipSync(Object.fromEntries(Object.entries(files).map(([k,v]) => [k,strToU8(v)])));
 }

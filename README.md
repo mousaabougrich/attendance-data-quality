@@ -2,6 +2,23 @@
 
 Mousaaid turns a photographed attendance register into a reviewable Excel workbook. The analytical question is simple: **can a teacher trust an absence count for a particular student on a particular date?** A scan can reproduce the class total perfectly while assigning an absence to the wrong person.
 
+## Inside Mousaaid
+
+Photograph a class sheet or choose one from the gallery. Review the extracted cells against the photo, correct names and marks, then save the table as Excel or PDF.
+
+| English · Light | العربية · Dark |
+| --- | --- |
+| ![English sign-in and scan workspace](docs/previews/en.png) | ![Arabic right-to-left sign-in and scan workspace](docs/previews/ar.png) |
+
+<details>
+<summary>Français · Connexion et numérisation</summary>
+
+![Aperçu de la connexion et de la numérisation en français](docs/previews/fr.png)
+
+</details>
+
+These are interface previews. The [Android workflow](https://github.com/mousaabougrich/attendance-data-quality/actions/workflows/android.yml) builds a test APK with PaddleOCR-VL 1.8 bundled for offline scanning. See the [phone test guide](apps/mobile/README.md#offline-android-family-test) for setup and limitations.
+
 ## A two-minute case study
 
 The fictional example below contains three students and two school days. Each observation is one **student ID × date**. An `A` records an absence. A blank preserves what was on the sheet; interpreting it as present requires knowing the school's recording convention.
