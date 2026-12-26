@@ -1,5 +1,7 @@
 # Inference API
 
+Run `python -m unittest test_scan_pipeline test_attendance_scoring` here with the CPU requirements to exercise synthetic ruled grids, OCR disagreements, XLSX output and student/date scoring. These tests use simulated OCR responses. The attendance benchmark now shares its OTSL decoder with the preview.
+
 The isolated attendance comparison is recorded in [the VL 1.8 model card](../../docs/models/paddle-vl18/README.md). `prepare_attendance_vl.py` downloads pinned, checksummed official weights. `attendance_ocr_probe.py` saves full-page OCR text and geometry. `score_attendance.py` scores the screenshot's manually labeled absences by position and by recognized ID/date. `gguf_probe.py` accepts `--models` and `--max-tokens` to compare model versions without changing the app. The local phone endpoint uses the VL candidate.
 
 ## Experimental phone connection

@@ -18,7 +18,7 @@ async function unpack() {
       // Android streams APK assets natively. Never allocate a GGUF in JS.
       await copyAsync({from: 'asset:///ocr/' + name, to: partial.uri});
       if (partial.size !== bytes) throw Error('Incomplete model');
-      partial.move(target);
+      await partial.move(target);
     } catch (error) {
       if (partial.exists) partial.delete();
       throw error;

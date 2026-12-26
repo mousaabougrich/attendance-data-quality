@@ -1,5 +1,10 @@
 # Change history and handoffs
 
+## 2026-12-26 — Reliable file saves and attendance checks
+
+- Codex addressed the 12 reported findings across mobile exports, Android setup, preview routing, header normalization and OpenCV. Centralized all three translations and shared OTSL decoding with attendance scoring. The auxiliary grid comparison now handles OpenCV 5 line segments. Added per-file duplication to the hosted report.
+- Locally verified translation equivalence for 126 entries per language, synthetic geometry and attendance tests, simulated asynchronous model moves, mobile review and XLSX export. Next, check the hosted metrics and exercise Expo LAN discovery and native file operations on phones.
+
 ## 2026-12-26 — Android quality checks
 
 - Codex added a reusable Actions workflow for SonarQube Community Build, API tests, coverage and pull request dependency review. Pinned actions and scanner images, added a package size check and documented the report in apps/mobile/README.md.

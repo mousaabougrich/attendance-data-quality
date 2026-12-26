@@ -1,5 +1,9 @@
 # PaddleOCR-VL 1.8 attendance diagnostic
 
+## 2026-12-26 scoring maintenance
+
+Weights and inference settings are unchanged. The diagnostic now reuses the preview's OTSL decoder before checking title spans. The separate OpenCV comparison accepts both line array shapes and groups edges within a minimum of four pixels. A synthetic 540 × 360 grid with three rows and three columns now preserves the blank bottom-right cell on OpenCV 5.1.0. Reproduce from services/api with `python -m unittest test_scan_pipeline test_attendance_scoring`. The historical one-sheet scores below have not been rerun.
+
 ## Multilingual preview check, 2026-12-24
 
 Same pinned weights and CUDA runtime below. The service now bounds a single decoded photo before EXIF normalization. The VL parser accepts bounded horizontal HTML spans, multiline labels and external direction controls. It preserves physical column order. Run `smoke_backend.py` against a running server on the RTX 3050 Laptop GPU. The three fixtures are defined in that script. Each contains one header and three fictional records including a leading-zero ID, decimal, zero and blank. The Arabic fixture places IDs on the right.

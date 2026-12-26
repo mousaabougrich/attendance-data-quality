@@ -3,6 +3,30 @@ import re
 from paddle_adapter import TableParser
 
 
+def parse_otsl(content):
+    """Decode table tokens before applying the caller’s shape constraints."""
+    if '<ucel>' in content or '<xcel>' in content:
+        raise ValueError('Vertically merged cells need review.')
+    rows, row, current = [], [], None
+    for token in re.split(r'(<(?:fcel|ecel|lcel|nl)>)', content.strip()):
+        if token in ('<fcel>', '<ecel>', '<lcel>'):
+            if current is not None:
+                row.append(current.strip())
+            current = ''
+        elif token == '<nl>':
+            if current is not None:
+                row.append(current.strip())
+            rows.append(row)
+            row, current = [], None
+        elif current is not None:
+            current += re.sub(r'<br\s*/?>', ' ', token, flags=re.IGNORECASE)
+        elif re.search(r'[^\s\ufeff\u200e\u200f\u061c]', token):
+            raise ValueError('Unrecognized table output.')
+    if row or current is not None:
+        raise ValueError('Incomplete table output. Retake the photo.')
+    return rows
+
+
 def parse_table(content):
     # Direction marks outside the table are formatting, never another column.
     # Preserve the original script, digit shapes and order inside every cell.
@@ -18,25 +42,7 @@ def parse_table(content):
             raise ValueError('Merged HTML cells need review.')
         rows = parser.rows
     else:
-        if '<ucel>' in content or '<xcel>' in content:
-            raise ValueError('Vertically merged cells need review.')
-        rows, row, current = [], [], None
-        for token in re.split(r'(<(?:fcel|ecel|lcel|nl)>)', content.strip()):
-            if token in ('<fcel>', '<ecel>', '<lcel>'):
-                if current is not None:
-                    row.append(current.strip())
-                current = ''
-            elif token == '<nl>':
-                if current is not None:
-                    row.append(current.strip())
-                rows.append(row)
-                row, current = [], None
-            elif current is not None:
-                current += re.sub(r'<br\s*/?>', ' ', token, flags=re.IGNORECASE)
-            elif re.search(r'[^\s\ufeff\u200e\u200f\u061c]', token):
-                raise ValueError('Unrecognized table output.')
-        if row or current is not None:
-            raise ValueError('Incomplete table output. Retake the photo.')
+        rows = parse_otsl(content)
     if not 2 <= len(rows) <= 601 or not 1 <= len(rows[0]) <= 60:
         raise ValueError('No complete table found within preview limits.')
     if any(len(row) != len(rows[0]) for row in rows):

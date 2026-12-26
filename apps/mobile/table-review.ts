@@ -1,7 +1,8 @@
 // Normalize only for comparison. The photographed labels stay unchanged in the file.
 function headerKey(value: string) {
   return value.normalize('NFKD').toLowerCase()
-    .replace(/[\u0300-\u036f\u0640\u064b-\u065f\u0670]/g, '')
+    .replaceAll('\u0640', '')
+    .replace(/[\u0300-\u036f\u064b-\u065f\u0670]/g, '')
     .replace(/[\s.,:،'’&()/\\_\-\u200c-\u200f\u202a-\u202e\u2066-\u2069]+/g, '');
 }
 

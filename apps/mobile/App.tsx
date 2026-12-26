@@ -47,7 +47,8 @@ function Workspace() {
     try {
       const preference = languagePreference();
       if (!preference.exists) preference.create();
-      preference.write(value);
+      // This two-byte preference must stay ordered across rapid language changes.
+      preference.writeSync(value);
     } catch { /* Keep the selection for the session if persistence is unavailable. */ }
   }
   const t = translations[language];
@@ -110,7 +111,7 @@ function Workspace() {
     const directory=share?Paths.cache:Platform.OS==='android'?await Directory.pickDirectoryAsync():Paths.document;
     const name='Mousaaid-demo-'+Date.now()+'.xlsx';
     const file=directory.createFile(name,mime);
-    file.write(bytes);
+    await file.write(bytes);
     if(share) await Sharing.shareAsync(file.uri,{mimeType:mime,UTI:'org.openxmlformats.spreadsheetml.sheet'});
     else setSaved(name);
   }

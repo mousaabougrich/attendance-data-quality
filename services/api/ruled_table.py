@@ -9,7 +9,8 @@ def _rules(gray, horizontal):
     if segments is None:
         raise ValueError('No table rules found.')
     candidates = []
-    for x1, y1, x2, y2 in segments[:, 0]:
+    # OpenCV 4 returns N×1×4 segments and OpenCV 5 returns N×4.
+    for x1, y1, x2, y2 in segments.reshape(-1, 4):
         if not horizontal:
             x1, y1, x2, y2 = y1, x1, y2, x2
         dx, dy = float(x2-x1), float(y2-y1)
@@ -22,7 +23,9 @@ def _rules(gray, horizontal):
     center = (width if horizontal else height)/2
     positioned = sorted((y-slope*(x-center), length, points) for x,y,s,length,points in candidates)
     groups = []
-    tolerance = min(width,height)*0.009
+    # A printed rule has two detected edges even on a small crop. Keep the
+    # floor below half the minimum accepted cell width (10 pixels).
+    tolerance = max(4.0, min(width, height) * 0.009)
     for item in positioned:
         if not groups or item[0]-groups[-1][-1][0] > tolerance:
             groups.append([])
@@ -84,7 +87,7 @@ def cell_line_images(path):
                 cv2.MORPH_RECT,(1,max(15,round(cell.shape[0]*0.7)))))
             ink=cv2.subtract(ink,cv2.dilate(borders,np.ones((3,3),np.uint8)))
             active=np.flatnonzero(np.count_nonzero(ink,axis=1)>max(1,cell.shape[1]*0.01))
-            runs=np.split(active,np.where(np.diff(active)>2)[0]+1)
+            runs = np.split(active, np.flatnonzero(np.diff(active) > 2) + 1)
             lines=[]
             for run in runs:
                 if len(run)<2:

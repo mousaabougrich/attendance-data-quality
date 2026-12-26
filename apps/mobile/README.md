@@ -1,5 +1,7 @@
 # Mousaaid mobile
 
+The PC preview uses the development bundle's protocol and private IPv4 address on port 8082. It rejects public hosts, redirects and release builds. Ordinary LAN sessions still use unencrypted HTTP for fictional data only. Use the offline APK for on-device scans. File saves and model moves finish before the app confirms success. Run `node --test *.test.mjs` to exercise the preview restrictions and interrupted setup as well as the interface and table tests.
+
 Read the [engineering standards](../../README.md#engineering-standards) before changing this app.
 
 From this directory run `npm ci` then `npm start -- --go --lan`. For an iPhone preview, install Expo Go for SDK 58, connect the phone to the same Wi-Fi as the PC, and sign in to the same account in Expo Go and with `npx expo login` on the PC. Scan the terminal QR code with the iPhone camera. Run `npm run check` to check TypeScript.

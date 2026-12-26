@@ -71,7 +71,7 @@ def line_centers(mask, axis):
     # Long surviving horizontal segments still identify a damaged row boundary.
     coverage = 0.2 if axis == 1 else 0.65
     indices = np.flatnonzero(np.count_nonzero(rules, axis=axis) >= length * coverage)
-    runs = np.split(indices, np.where(np.diff(indices) > 1)[0] + 1)
+    runs = np.split(indices, np.flatnonzero(np.diff(indices) > 1) + 1)
     centers = [int(round(run.mean())) for run in runs if run.size]
     return centers if all(b-a >= 15 for a, b in zip(centers, centers[1:])) else []
 
@@ -102,7 +102,13 @@ def cell_images(gray):
 
 
 def normalize_header(text):
-    text = re.sub(r"\s*\(.*\)\s*$|\s*/\s*20\s*$", "", text)
+    text = text.rstrip()
+    if text.endswith(")"):
+        text = text.partition("(")[0]
+    elif text.endswith("20"):
+        prefix, slash, denominator = text.rpartition("/")
+        if slash and denominator.strip() == "20":
+            text = prefix
     return " ".join(text.casefold().strip(" :").split())
 
 

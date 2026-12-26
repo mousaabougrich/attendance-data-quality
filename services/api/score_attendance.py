@@ -13,26 +13,9 @@ def vl_attendance_table(raw):
     if raw.get('finish_reason') != 'stop':
         raise ValueError('VL generation is incomplete.')
     content = raw['parsing_res_list'][0]['block_content']
-    if any(token in content for token in ('<ucel>', '<xcel>')):
-        raise ValueError('Vertical spans require separate review.')
-    rows, row, current = [], [], None
-    for token in re.split(r'(<(?:fcel|ecel|lcel|nl)>)', content):
-        if token in ('<fcel>', '<ecel>', '<lcel>'):
-            if current is not None:
-                row.append(current.strip())
-            current = ''
-        elif token == '<nl>':
-            if current is not None:
-                row.append(current.strip())
-            rows.append(row)
-            row, current = [], None
-        elif current is not None:
-            current += token
-        elif token.strip():
-            raise ValueError('Unexpected OTSL content.')
-    if row or current is not None:
-        raise ValueError('Unterminated OTSL row.')
-    if len(rows) == 28 and re.sub(r'[^a-z]', '', rows[1][0].lower()) == 'slno':
+    from vl_table import parse_otsl
+    rows = parse_otsl(content)
+    if len(rows) == 28 and rows[1] and re.sub(r'[^a-z]', '', rows[1][0].lower()) == 'slno':
         if any(rows[0][1:]):
             raise ValueError('Expected a spanning title above the header.')
         rows = rows[1:]

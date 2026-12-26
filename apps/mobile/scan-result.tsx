@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Platform, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { printToFileAsync } from 'expo-print';
 import { pdfTableHtml } from './pdf-table';
-import Constants from 'expo-constants';
+import { TurboModuleRegistry, type TurboModule } from 'react-native';
+import { previewEndpoint } from './preview-endpoint';
 import { fetch } from 'expo/fetch';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -16,6 +17,10 @@ import { marksTable, structuredMarksTableWorkbook, tableWorkbook } from './workb
 import { prepareAndroidModels } from './android-models';
 import { offlineScan } from './offline-scan';
 import { photoUploadBytes } from './photo-upload';
+
+interface BundleSource extends TurboModule {
+  getConstants(): {scriptURL: string};
+}
 
 type Row = { name: string; raw_mark: string; issues?: string[] };
 
@@ -31,6 +36,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
   const [seconds, setSeconds] = useState<number | null>(null);
   const [cropped, setCropped] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState<CellEdit | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -62,12 +68,10 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
         if (controller.signal.aborted) throw Error('Conversion cancelled');
         retake = false;
         failure = Platform.OS === 'ios' ? t.connectionFailed + ' ' + t.localNetworkIOS : t.connectionFailed;
-        const hostUri = Constants.expoConfig?.hostUri;
-        if (!hostUri) throw Error('Local Expo host unavailable');
-        const host = new URL('http://' + hostUri).hostname;
-        const endpoint = 'http://' + host + ':8082/extract';
+        const source = TurboModuleRegistry.get<BundleSource>('SourceCode');
+        const endpoint = previewEndpoint(source?.getConstants().scriptURL, __DEV__);
         const response = await fetch(endpoint, {
-          method: 'POST', body: bytes, signal: controller.signal,
+          method: 'POST', body: bytes, signal: controller.signal, redirect: 'error',
           headers: { 'Content-Type': 'image/jpeg', 'X-OCR-Language': initialLanguage },
         });
         failure = t.readFailed;
@@ -122,7 +126,11 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
       const output = new File(Paths.document, 'Mousaaid-' + Date.now() + '.xlsx');
       const bytes = records ? structuredMarksTableWorkbook(cells, initialLanguage) : tableWorkbook(cells, initialLanguage);
       output.create();
-      output.write(bytes);
+      await output.write(bytes);
+      if (request.current !== controller || controller.signal.aborted) {
+        output.delete();
+        throw Error('Conversion cancelled');
+      }
       setSeconds(offline ? result.offlineSeconds : (Date.now() - started) / 1000);
       setFile(output);
     } catch {
@@ -150,7 +158,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
   async function saveToFolder(source: File, type: string, name = source.name) {
     const folder = await Directory.pickDirectoryAsync();
     const destination = folder.createFile(name, type);
-    destination.write(await source.bytes());
+    await destination.write(await source.bytes());
     Alert.alert(t.saved(destination.name));
   }
 
@@ -195,16 +203,19 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
     setReviewingNames(false);
   }
 
-  function saveCorrections(updated: string[][]) {
-    if (!file) return;
+  async function saveCorrections(updated: string[][]) {
+    if (!file || saving) return;
+    setSaving(true);
     try {
       const toWorkbook = structured ? structuredMarksTableWorkbook : tableWorkbook;
-      file.write(toWorkbook(updated, initialLanguage));
+      await file.write(toWorkbook(updated, initialLanguage));
       setTable(updated);
       setEditing(null);
       closeEditor();
     } catch {
       Alert.alert(t.actionFailed, t.excelSaveFailed);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -255,12 +266,12 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
         </ScrollView>
       </SafeAreaView>
     </Modal>
-    <Modal visible={reviewingNames} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeEditor}>
+    <Modal visible={reviewingNames} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { if (!saving) closeEditor(); }}>
       <SafeAreaView style={[styles.page, direction]}>
         <KeyboardAvoidingView style={styles.stackFill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.toolbar}>
-            <Action title={t.cancel} run={closeEditor} compact />
-            <Action title={t.doneNames} run={() => table && saveCorrections(applyNameEdits(table, draft))} primary />
+            <Action title={t.cancel} disabled={saving} run={closeEditor} compact />
+            <Action title={t.doneNames} disabled={saving} run={() => table && saveCorrections(applyNameEdits(table, draft))} primary />
           </View>
           <Text accessibilityRole="header" style={[layout.title, {color:color.ink}, alignment]}>{t.reviewNames}</Text>
           <FlatList data={header && table ? table.slice(header.row + 1) : []} style={{flex: 1}}
@@ -271,7 +282,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
               const identity = item[idColumn] ? isolate(item[idColumn]) : t.location(row + 1, header.column + 1);
               return <View style={styles.editorRow}>
                 <Text selectable style={[styles.identity, alignment]}>{identity}</Text>
-                <TextInput value={draft[row] ?? item[header.column]} autoCorrect={false}
+                <TextInput editable={!saving} value={draft[row] ?? item[header.column]} autoCorrect={false}
                   accessibilityLabel={t.reviewNames + ' ' + identity}
                   style={[styles.input, textFlow(draft[row] ?? item[header.column], rtl)]}
                   onChangeText={name => setDraft(current => ({...current, [row]: name}))} />
@@ -280,7 +291,7 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
-    {editing && table && <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setEditing(null)}>
+    {editing && table && <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { if (!saving) setEditing(null); }}>
       <SafeAreaView style={[styles.page, direction]}>
         <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={styles.stack}>
           <Text accessibilityRole="header" style={[layout.title, {color:color.ink}, alignment]}>{t.editCell}</Text>
@@ -290,12 +301,12 @@ export function ScanResult({ offline, photo, messages: t, initialLanguage, onBac
               .filter(Boolean).map(isolate).join(' · ')}
           </Text>}
           {hasSplitDigits(editing.value) && <Text style={[styles.warning, alignment]}>{t.splitDigits}</Text>}
-          <TextInput value={editing.value} onChangeText={value => setEditing({...editing, value})}
+          <TextInput editable={!saving} value={editing.value} onChangeText={value => setEditing({...editing, value})}
             autoFocus autoCorrect={false} autoCapitalize="none" multiline
             accessibilityLabel={t.editCell} placeholder={t.blank} placeholderTextColor={color.muted}
             style={[styles.input, textFlow(editing.value, rtl)]} />
-          <Action title={t.saveCell} run={() => saveCorrections(applyCellEdit(table, editing))} primary />
-          <Action title={t.cancel} run={() => setEditing(null)} />
+          <Action title={t.saveCell} disabled={saving} run={() => saveCorrections(applyCellEdit(table, editing))} primary />
+          <Action title={t.cancel} disabled={saving} run={() => setEditing(null)} />
         </ScrollView>
       </SafeAreaView>
     </Modal>}

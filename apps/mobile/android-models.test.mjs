@@ -15,7 +15,13 @@ function fixture() {
     get exists() { return files.has(this.uri); }
     get size() { return files.get(this.uri) ?? 0; }
     delete() { files.delete(this.uri); }
-    move(target) { files.set(target.uri, this.size); this.delete(); this.uri = target.uri; }
+    async move(target) {
+      await new Promise(resolve => setImmediate(resolve));
+      if (Paths.failMove) throw Error('Move failed');
+      files.set(target.uri, this.size);
+      this.delete();
+      this.uri = target.uri;
+    }
   }
   const modules = {
     'expo-file-system': {Directory, File, Paths},
@@ -52,6 +58,16 @@ test('interrupted or truncated copies resume without replacing the first file', 
   Paths.truncate = null;
   await prepare();
   assert.deepEqual(calls,['asset:///ocr/a','asset:///ocr/b','asset:///ocr/b']);
+});
+
+test('failed model moves are awaited and cleaned up before retry', async()=>{
+  const {prepare, files, Paths} = fixture();
+  Paths.failMove = true;
+  await assert.rejects(prepare(), /Move failed/);
+  assert.equal(files.size, 0);
+  Paths.failMove = false;
+  await prepare();
+  assert.deepEqual([...files], [['a',10],['b',20]]);
 });
 
 test('low storage can be retried', async()=>{

@@ -14,6 +14,13 @@ def get(path):
 
 report = Path("quality-report")
 report.mkdir(exist_ok=True)
+files = get("measures/component_tree?component=mousaaid&qualifiers=FIL&ps=500"
+            "&metricKeys=duplicated_lines,duplicated_lines_density")
+duplicates = {}
+for component in files["components"]:
+    values = {item["metric"]: item.get("value", "0") for item in component.get("measures", [])}
+    if int(values.get("duplicated_lines", "0")):
+        duplicates[component["path"]] = values
 gate = get("qualitygates/project_status?projectKey=mousaaid")["projectStatus"]
 metrics = get("measures/component?component=mousaaid&metricKeys=ncloc,duplicated_lines_density,coverage")
 measures = {item["metric"]: item["value"] for item in metrics["component"]["measures"]}
@@ -28,7 +35,8 @@ else:
 blockers = [issue for issue in findings if issue.get("severity") == "BLOCKER"
             or any(i["severity"] == "BLOCKER" for i in issue.get("impacts", []))]
 (report / "sonar.json").write_text(json.dumps(
-    {"gate": gate, "metrics": measures, "issues": findings}, indent=2), encoding="utf-8")
+    {"gate": gate, "metrics": measures, "issues": findings, "duplication": duplicates},
+    indent=2), encoding="utf-8")
 print(f"Gate {gate['status']}, {measures['ncloc']} lines, {len(findings)} findings, "
       f"{len(blockers)} blockers, duplication {measures.get('duplicated_lines_density', 'unknown')}%")
 with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
