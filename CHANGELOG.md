@@ -1,5 +1,10 @@
 # Change history and handoffs
 
+## 2026-12-26 — Android quality checks
+
+- Codex added a reusable Actions workflow for SonarQube Community Build, API tests, coverage and pull request dependency review. Pinned actions and scanner images, added a package size check and documented the report in apps/mobile/README.md.
+- Parsed both workflow files locally. The previous Android build packaged both verified model files. Check the new hosted jobs, review findings and test the signed APK on ARM64 hardware.
+
 ## 2026-12-26 — Android cloud build and app previews
 
 - Codex added the Android Actions workflow, bundled license, multilingual README previews and mobile test instructions. Cloud builds use temporary signing keys.

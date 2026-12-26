@@ -1,0 +1,57 @@
+name: Code quality
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'services/api/**'
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4
+        with:
+          fail-on-severity: high
+
+  analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install -r services/api/requirements.txt \
+            fastapi==0.135.2 httpx==0.28.1 psutil==7.2.2 coverage==7.10.7
+      - name: Test OCR parsing, photo validation, API and student matching
+        env:
+          OMP_NUM_THREADS: '1'
+        run: |
+          mkdir -p quality-report
+          python -m coverage run --source=services/api -m unittest discover -s services/api -v
+          python -m coverage xml -o coverage.xml
+          python -m coverage report > quality-report/python-coverage.txt
+          cp coverage.xml quality-report/
+      - name: SonarQube scan and quality gate
+        run: bash .github/ci/sonar.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: quality-report
+          path: quality-report/
+          retention-days: 7
+          if-no-files-found: warn

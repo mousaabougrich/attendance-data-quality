@@ -34,6 +34,8 @@ Disconnect from the PC and enable airplane mode. Open the installed app, select 
 
 ## Offline Android family test
 
+The **Code quality** workflow runs the synthetic Python suite and a temporary SonarQube Community Build server on the hosted runner. Run it manually to inspect findings without compiling the APK. Download **quality-report** within seven days for Python coverage and SonarQube issues. Each scan starts with an empty history, so a passing new-code gate alone cannot establish overall quality. An empty scan, a failed gate or any open blocker also stops packaging. Pull requests check newly introduced high and critical dependency risks. The APK job runs alongside analysis and packaging waits for both to pass.
+
 Open [Android offline](https://github.com/mousaabougrich/attendance-data-quality/actions/workflows/android.yml) and choose **Run workflow** on main. Mobile pushes to main run the same pipeline. Pull requests run checks only. After both jobs pass, download **Mousaaid.apk** from the run summary within three days. The intermediate runtime is only for the packaging job.
 
 Each cloud run generates a fresh test key. Use a clean test device or profile. Android cannot update a differently signed installation in place. Export any work before uninstalling a previous build. The family signing key stays local. The pipeline verifies the package and requires an airplane-mode phone test to confirm recognition.
