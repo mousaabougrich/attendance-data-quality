@@ -1,5 +1,10 @@
 # Change history and handoffs
 
+## 2026-12-26 — Private synthetic training pilot
+
+- Codex added ml/kaggle and a model register entry. Verified the Kaggle account, quota and Python syntax. Kaggle accepted private script version 1 with a 30-minute cap.
+- Training and validation results are unverified. Inspect metrics.json and the adapter output before considering any conversion. No APK or Qwen settings changed.
+
 ## 2026-12-26 — Reliable file saves and attendance checks
 
 - Codex addressed the 12 reported findings across mobile exports, Android setup, preview routing, header normalization and OpenCV. Centralized all three translations and shared OTSL decoding with attendance scoring. The auxiliary grid comparison now handles OpenCV 5 line segments. Added per-file duplication to the hosted report.

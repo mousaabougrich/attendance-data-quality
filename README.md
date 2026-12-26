@@ -57,6 +57,12 @@ The grid method recovered 18 marks in the expected positions, but label errors p
 3. **Analyze** the reviewed workbook. For a multi-week report, unpivot the date columns in Excel Power Query into `Student ID`, `Date` and `Mark`. Filter to `A`, then use a PivotTable to count recorded absences by student or week. An attendance *rate* also requires a verified denominator of scheduled student-days.
 4. **Share** the reviewed table as Excel or PDF. Mapping grades into an official Massar workbook remains pending receipt of a representative template.
 
+## MLOps and model evaluation
+
+The [Kaggle fine-tuning pilot](ml/kaggle/README.md) tests whether a small LoRA adapter can learn the table format used for attendance and grades. The [training script](ml/kaggle/train.py) generates 24 fictional sheets for training and reserves four for evaluation. The [model card](docs/models/mousaaid-pilot/README.md) records the checkpoint, settings and limits of the experiment.
+
+The first run was submitted privately. Before changing the Android reader, compare the adapter with the original model on unseen photos. Check each absence against the student ID and date, then measure grade accuracy and phone performance.
+
 ## Explore the project
 
 | Interest | Where to start |
