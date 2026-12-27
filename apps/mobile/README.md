@@ -1,5 +1,13 @@
 # Mousaaid mobile
 
+### Android grade review pilot
+
+Use **Read grades · 25 × 13** on the original, complete landscape sheet with its heading at the top. Portrait captures are rotated counterclockwise. This option expects one header and 25 student rows, with 13 grades followed by a separate field. For other layouts use the standard scanner. The pilot exports grades only in visual order, without names, IDs or header rows. Check the first and last rows against the original before exporting.
+
+Tap a crop to correct or confirm a grade. Empty and invalid readings and handwriting disagreements are flagged. After eight numeric confirmations spanning multiple grades, OpenCV compares handwriting using only current-session confirmations. Suggestions never replace a value. Inspect unflagged cells too. Excel accepts blanks or grades from zero to twenty. No grade workbook is written until you choose a destination. Confirmations are discarded on leaving the review screen.
+
+Rebuild Android with the local Expo module under modules/mousaaid-grid. Verify autolinking, the bundled OpenCV library and both GGUF assets. Test in airplane mode with a fictional sheet. Measure accuracy and memory on-device before relying on these suggestions. Desktop results cannot establish phone accuracy.
+
 The PC preview uses the development bundle's protocol and private IPv4 address on port 8082. It rejects public hosts, redirects and release builds. Ordinary LAN sessions still use unencrypted HTTP for fictional data only. Use the offline APK for on-device scans. File saves and model moves finish before the app confirms success. Run `node --test *.test.mjs` to exercise the preview restrictions and interrupted setup as well as the interface and table tests.
 
 Read the [engineering standards](../../README.md#engineering-standards) before changing this app.
@@ -11,6 +19,8 @@ Mousaaid starts in the phone's language when it supports English, Français or �
 Use `admin` in both demo fields to enter the workspace. This is a local simulation with no account, stored credentials or server authorization. Sign out from the workspace to reset the demo. The system appearance selects the light or dark palette. Camera capture always uses a dark viewfinder for contrast.
 
 Drag horizontally across the scanner or camera to rotate its 3D mesh. Expo GL renders on first display and on drag. A bundled render covers startup and unavailable graphics contexts. The gallery and sample shortcuts use static renders of the corresponding meshes in `scanner-model.ts`. Run `node --test design.test.mjs table-review.test.mjs` to check geometry, credentials, language coverage and review behavior.
+
+The offline build extracts native libraries at installation. Android release builds must keep the Expo GL view constructor and native flush callback in `mousaaid-rules.pro`. Regenerate the Android project after changes to app.config.js. Verify the login screen on initial launch and after a force-stop before testing scans.
 
 Choose the camera, gallery or sample class directly in the workspace. Frame all four corners in the camera guide, confirm the photo and press **Read sheet**.
 

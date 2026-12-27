@@ -1,0 +1,12 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'app.mousaaid'
+version = '1.0.0'
+android {
+  namespace 'app.mousaaid.grid'
+}
+dependencies {
+  implementation 'org.opencv:opencv:4.10.0'
+}

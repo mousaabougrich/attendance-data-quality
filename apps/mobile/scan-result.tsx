@@ -1,4 +1,7 @@
 import { TemplatePicker } from './template-picker';
+import { GradeReview } from './grade-review';
+import type { GradePage } from './grade-block';
+import { gradeWorkbook } from './workbook';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { applyCellEdit, applyNameEdits, directionOf, findIdColumn, findNameHeader, reviewCells, type CellEdit } from './table-review';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +29,8 @@ interface BundleSource extends TurboModule {
 type Row = { name: string; raw_mark: string; issues?: string[] };
 
 
-export function ScanResult({ offline, photo, originalPhoto, messages: t, initialLanguage, onBack, onRetake }: {
+export function ScanResult({ offline, grades, photo, originalPhoto, messages: t, initialLanguage, onBack, onRetake }: {
+  grades: boolean;
   offline: boolean; photo: string; originalPhoto: string; messages: Messages; initialLanguage: Language; onBack: () => void; onRetake: () => void;
 }) {
   const styles = useStyles();
@@ -41,6 +45,8 @@ export function ScanResult({ offline, photo, originalPhoto, messages: t, initial
   const [editing, setEditing] = useState<CellEdit | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(true);
+  const [section,setSection]=useState(0);
+  const [gradePage,setGradePage]=useState<GradePage>();
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [table, setTable] = useState<string[][] | null>(null);
@@ -58,6 +64,7 @@ export function ScanResult({ offline, photo, originalPhoto, messages: t, initial
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
+    setSection(0);
     const started = Date.now();
     setError('');
     const timeout = setTimeout(() => controller.abort(), offline ? 600_000 : 120_000);
@@ -102,7 +109,8 @@ export function ScanResult({ offline, photo, originalPhoto, messages: t, initial
         retake = true;
       }
       if (offline) failure = Platform.OS === 'android' ? t.offlineAndroidFailed : t.offlineFailed;
-      const result = offline ? await offlineScan(photo, controller.signal) : await readFromPc();
+      if (grades) failure=t.gradeError;
+      const result = offline ? await offlineScan(photo, controller.signal, grades?setSection:undefined) : await readFromPc();
       const table = result.table;
       const validTable = Array.isArray(table) && table.length >= 2 && table.length <= 601 &&
         Array.isArray(table[0]) && table[0].length > 0 && table[0].length <= 60 &&
@@ -122,6 +130,11 @@ export function ScanResult({ offline, photo, originalPhoto, messages: t, initial
       const cells = records ? marksTable(records, initialLanguage) : table;
       setStructured(!!records);
       setTable(cells);
+      if (grades) {
+        if(!result.grades || !validTable || cells.length!==25 || cells[0].length!==13) throw Error('Incomplete grid');
+        setGradePage(result.grades);
+        return;
+      }
       retake = false;
       failure = t.excelSaveFailed;
       const output = new File(Paths.document, 'Mousaaid-' + Date.now() + '.xlsx');
@@ -247,8 +260,17 @@ export function ScanResult({ offline, photo, originalPhoto, messages: t, initial
   const direction = {direction: rtl ? 'rtl' as const : 'ltr' as const};
   return <View style={[styles.page, direction]}>
     <Action title={busy ? t.cancel : t.backToPhoto} run={onBack} compact />
-    <Text accessibilityRole="header" style={[layout.title, {color:color.ink}, alignment]}>{file ? t.readyTitle : t.extractPhoto}</Text>
+    {!gradePage&&<Text accessibilityRole="header" style={[layout.title, {color:color.ink}, alignment]}>{file ? t.readyTitle : grades?t.gradeSheet:t.extractPhoto}</Text>}
+    {gradePage&&table&&<GradeReview page={gradePage} table={table} t={t} rtl={rtl} photo={()=>setShowPhoto(true)}
+      save={async data=>{
+        const bytes=gradeWorkbook(data,initialLanguage);
+        const folder=await Directory.pickDirectoryAsync();
+        const dest=folder.createFile('Mousaaid-'+Date.now()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        await dest.write(bytes);
+        Alert.alert(t.saved(dest.name));
+      }}/>}
     {busy && <View style={styles.status}><Scanner height={160} live={false}/><ActivityIndicator color={color.orange} />
+      {section>0&&<Text style={styles.time}>{section} / 5</Text>}
       <Text accessibilityLiveRegion="polite" style={[styles.message,alignment]}>{preparing ? t.offlineSetup : offline ? (Platform.OS === 'android' ? t.offlineAndroidReading : t.offlineReading) : t.processingPhoto}</Text></View>}
     {!!error && <ScrollView contentContainerStyle={styles.stack}>
       <Text selectable accessibilityRole="alert" style={[styles.message, alignment]}>{error}</Text>

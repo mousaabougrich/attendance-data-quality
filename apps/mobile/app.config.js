@@ -1,8 +1,8 @@
-const { withAppBuildGradle, withProjectBuildGradle } = require('expo/config-plugins');
+const { withAppBuildGradle, withProjectBuildGradle, withGradleProperties } = require('expo/config-plugins');
 
 module.exports = ({ config }) => {
   if (process.env.MOUSAAID_ANDROID_OFFLINE !== '1') return config;
-  const offline = {
+  const offline = withGradleProperties({
     ...config,
     name: 'Mousaaid Offline',
     updates: { enabled: false },
@@ -13,10 +13,26 @@ module.exports = ({ config }) => {
       blockedPermissions: ['android.permission.INTERNET'],
     },
     extra: { ...config.extra, androidOffline: true },
-  };
-  if (process.platform !== 'win32') return offline;
+  }, project => {
+    // Have Android extract the ARM64 libraries at install time. In translated
+    // processes SoLoader may otherwise search only the host ABI inside the APK.
+    const key = 'expo.useLegacyPackaging';
+    project.modResults = project.modResults.filter(entry => entry.key !== key);
+    project.modResults.push({ type: 'property', key, value: 'true' });
+    return project;
+  });
+  const release = withAppBuildGradle(offline, project => {
+    const gradle = project.modResults;
+    const rule = 'android.buildTypes.release.proguardFile file("../../mousaaid-rules.pro")';
+    if (gradle.language !== 'groovy') throw Error('Expected Groovy Android build');
+    if (!gradle.contents.includes(rule)) gradle.contents += '\n' + rule + '\n';
+    const runtime = 'android.packagingOptions.jniLibs.pickFirsts += ["**/libc++_shared.so"]';
+    if (!gradle.contents.includes(runtime)) gradle.contents += '\n' + runtime + '\n';
+    return project;
+  });
+  if (process.platform !== 'win32') return release;
 
-  const app = withAppBuildGradle(offline, config => {
+  const app = withAppBuildGradle(release, config => {
     const gradle = config.modResults;
     const marker = 'CMAKE_OBJECT_PATH_MAX=250';
     if (gradle.language === 'groovy' && !gradle.contents.includes(marker)) {

@@ -41,7 +41,13 @@ function escapeText(value: string) {
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r/g, '&#13;');
 }
 
-function createWorkbook(table: string[][], title: string, structuredMarks: boolean) {
+export function gradeWorkbook(table:string[][], language:Language) {
+  if(table.length!==25 || table.some(r=>r.length!==13 || r.some(v=>v!=='' && !validMark(v))))
+    throw Error('Check grade sheet');
+  return createWorkbook(table, translations[language].exportSheet, false, true);
+}
+
+function createWorkbook(table: string[][], title: string, structuredMarks: boolean, gradeGrid=false) {
   const ns = 'http://schemas.openxmlformats.org/';
   const sheet = 'spreadsheetml/2006/main';
   const rel = ns + 'officeDocument/2006/relationships';
@@ -55,7 +61,7 @@ function createWorkbook(table: string[][], title: string, structuredMarks: boole
       if (!value) return `<c r="${ref}"/>`;
       widths[c] = Math.max(widths[c], Math.min(52, value.length + 4));
       // Only a known mark field may become numeric. OCR tables contain text IDs, dates and raw decimal forms.
-      if (structuredMarks && r > 0 && c === 1 && validMark(value)) {
+      if (gradeGrid || (structuredMarks && r > 0 && c === 1 && validMark(value))) {
         return `<c r="${ref}"><v>${Number(normalizeMark(value))}</v></c>`;
       }
       return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escapeText(value)}</t></is></c>`;
@@ -81,7 +87,7 @@ function columnName(index: number): string {
   return result;
 }
 export const sampleId = (i: number) => String(i+127).padStart(5,'0');
-function normalizeMark(mark: string) {
+export function normalizeMark(mark: string) {
   return mark
     .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - '٠'.charCodeAt(0)))
     .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - '۰'.charCodeAt(0)))

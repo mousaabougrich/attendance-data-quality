@@ -2,7 +2,7 @@ name: Android offline
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [test/offline-grade-review-1227]
     paths:
       - 'apps/mobile/**'
       - '.github/workflows/*.yml'

@@ -1,5 +1,9 @@
 # Change history and handoffs
 
+## 2026-12-27 — Offline Android grade review pilot
+
+- Codex added a local OpenCV module, five-section PaddleOCR-VL reading, session-only handwriting comparison, original cell crops and numeric Excel export. TypeScript, 25 Node tests and five export tests passed. Expo resolved the native module. No teacher data or learned private features included. Next, verify the signed test build on ARM64, including blank cells, orientation, cancellation and cold start.
+
 ## 2026-12-27 — Handwriting compatibility check
 
 - Codex added an unsigned gradient histogram fallback in grade_handwriting.py for builds missing HOGDescriptor. OpenCV 5 passed nine grid and handwriting tests. The CPU environment lacks psutil for test_vl_table. The GPU environment passed all fourteen tests. Replaying encrypted predictions with the fallback under OpenCV 4 gave 698/712 correct with one new error. Validate separately before deployment.

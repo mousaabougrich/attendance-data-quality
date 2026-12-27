@@ -13,6 +13,14 @@ const fs = require('node:fs');
 const {tableWorkbook, marksWorkbook, demoWorkbook, marksTable, structuredMarksTableWorkbook} = require('./workbook');
 const {openTemplate}=require('./template');
 const assert=require('node:assert/strict');
+const {gradeWorkbook}=require('./workbook');
+const grid=Array.from({length:25},()=>Array(13).fill(''));
+grid[0][0]='١٢٫٥';
+grid[24][12]='16,5';
+grid[7][4]='0';
+fs.writeFileSync('grid.xlsx',gradeWorkbook(grid,'ar'));
+grid[7][4]='=2+2';
+assert.throws(()=>gradeWorkbook(grid,'en'));
 const original=fs.readFileSync('source.xlsx');
 const book=openTemplate(original);
 assert.deepEqual(book.sheets.map(s=>s.name),['Cover','Classe']);
@@ -78,6 +86,14 @@ class MobileExportTests(unittest.TestCase):
         ], cwd=APP, check=True)
         subprocess.run(["node", "-e", FIXTURE], cwd=tmp.name, check=True,
                        env={**os.environ, "NODE_PATH": str(modules)})
+
+    def test_grade_grid(self):
+        sheet = load_workbook(self.folder / "grid.xlsx").active
+        self.assertEqual((sheet.max_row, sheet.max_column), (25, 13))
+        self.assertEqual(sheet["A1"].value, 12.5)
+        self.assertIsNone(sheet["B1"].value)
+        self.assertEqual(sheet["E8"].value, 0)
+        self.assertEqual(sheet["M25"].value, 16.5)
 
     def test_template(self):
         original = load_workbook(self.folder / "source.xlsx")

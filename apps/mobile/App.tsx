@@ -57,6 +57,7 @@ function Workspace() {
   const alignment = rtl ? s.right : s.left;
 
   const [offline, setOffline] = useState(false);
+  const [grades, setGrades] = useState(false);
   const [photo,setPhoto]=useState('');
   const [enhanced,setEnhanced]=useState<File|null>();
   const [original,setOriginal]=useState(false);
@@ -91,7 +92,8 @@ function Workspace() {
     setPhoto(uri);
     setScreen('scan');
   }
-  function readPhoto(onDevice: boolean) {
+  function readPhoto(onDevice: boolean, gradeSheet=false) {
+    setGrades(gradeSheet);
     if (onDevice && !androidOffline && !offlineFilesReady()) {
       Alert.alert(t.offlineTest, t.offlineFiles);
       return;
@@ -125,7 +127,7 @@ function Workspace() {
   }
   const attempt=(work:()=>Promise<void>)=>()=>work().catch(()=>Alert.alert(t.actionFailed, t.retry));
   if (screen === 'scan-result') {
-    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult offline={offline} photo={selected} originalPhoto={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
+    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult grades={grades} offline={offline} photo={grades ? photo : selected} originalPhoto={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
   }
   if (screen === 'camera') {
     return <DocumentCamera messages={t} rtl={rtl} onClose={() => setScreen(photo ? 'scan' : 'home')}
@@ -161,6 +163,7 @@ function Workspace() {
       {enhanced && <Action title={original?t.useEnhanced:t.useOriginal} run={()=>setOriginal(!original)} compact />}
       {!androidOffline && <Text style={[s.sub, alignment]}>{t.previewPrivacy}</Text>}
       <Action disabled={enhanced===undefined} title={t.extractPhoto} icon="scan" run={() => readPhoto(androidOffline)} primary />
+      {androidOffline && <Action disabled={enhanced===undefined} title={t.gradeSheet} icon="sheet" run={()=>readPhoto(true,true)} />}
       {Platform.OS === 'ios' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
         <Action disabled={enhanced===undefined} title={t.offlineTest} run={() => readPhoto(true)} />}
       <Action title={t.retakePhoto} icon="camera" run={attempt(openCamera)} compact />

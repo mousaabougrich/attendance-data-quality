@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gradeBlock,nextGrade} from './grade-block.ts';
+import {parseOfflineTable} from './offline-table.ts';
+
+function block(){
+  return [['ID',...Array.from({length:13},(_,i)=>'C'+(i+1))],
+    ...Array.from({length:5},(_,r)=>['R'+(r+1),'١٢٫٥','',...Array(11).fill('14,5')])];
+}
+
+test('five anchored OCR blocks keep visual order and blank cells',()=>{
+  const text=block().map(row=>row.map(v=>v?'<fcel>'+v:'<ecel>').join('')+'<nl>').join('');
+  const grades=Array.from({length:5},()=>gradeBlock(parseOfflineTable(text))).flat();
+  assert.equal(grades.length,25);
+  assert.deepEqual(grades[24],['١٢٫٥','',...Array(11).fill('14,5')]);
+});
+
+test('reject shifted or incomplete rows and columns',()=>{
+  for(const change of [a=>a.pop(),a=>a[1].pop(),a=>a[0][2]='C1',a=>a[2][0]='R1']){
+    const a=block(); change(a);
+    assert.throws(()=>gradeBlock(a));
+  }
+});
+
+test('review advances to pending flags before other cells',()=>{
+  assert.equal(nextGrade(0,[false,false,true],[true,false,false]),2);
+  assert.equal(nextGrade(2,[false,false,true],[true,false,true]),1);
+  assert.equal(nextGrade(1,[false,true],[true,true]),-1);
+});

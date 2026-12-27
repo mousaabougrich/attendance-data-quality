@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import {demoLogin} from './demo-login.ts';
 import {scannerMesh} from './scanner-model.ts';
 import {translations} from './localization.ts';
+import {readFileSync} from 'node:fs';
+
+test('offline release keeps the reflective GL constructor and JNI callback',()=>{
+  const rules=readFileSync(new URL('./mousaaid-rules.pro',import.meta.url),'utf8');
+  assert.match(rules,/-keep class expo\.modules\.gl\.GLView\s*\{\s*public <init>\(android\.content\.Context, expo\.modules\.kotlin\.AppContext\);/);
+  assert.match(rules,/-keep class expo\.modules\.gl\.GLContext\s*\{\s*public void flush\(\);/);
+});
 
 test('demo accepts only the intended credentials',()=>{
   assert.equal(demoLogin('admin','admin'),true);

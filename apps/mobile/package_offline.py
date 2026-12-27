@@ -17,6 +17,10 @@ WEIGHTS = {
 
 
 def validate(apk):
+    for library in ('libreactnative.so', 'librnllama.so', 'libopencv_java4.so'):
+        info = apk.getinfo('lib/arm64-v8a/' + library)
+        if info.compress_type == ZIP_STORED or not info.file_size:
+            raise ValueError('Expected install-time native library extraction: ' + library)
     config = json.loads(apk.read('assets/app.config'))
     if (config['android']['package'] != 'app.mousaaid.offline'
             or config['extra']['androidOffline'] is not True or config['updates']['enabled']):
