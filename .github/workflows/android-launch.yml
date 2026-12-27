@@ -8,26 +8,84 @@ permissions:
 jobs:
   launch:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 55
+    env:
+      MOUSAAID_ANDROID_OFFLINE: '1'
+      EXPO_NO_TELEMETRY: '1'
+      RNLLAMA_SKIP_POSTINSTALL: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+    defaults:
+      run:
+        working-directory: apps/mobile
+        shell: bash
     steps:
-      - name: Verify original signed Android package
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Check mobile UI, offline setup and spreadsheet exports
         run: |
-          set -eu
-          gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17928559953/zip > download
-          python - <<'PY'
-          import hashlib, os, shutil, zipfile
-          with zipfile.ZipFile('download') as z:
-              if 'AndroidManifest.xml' in z.namelist():
-                  os.rename('download','Mousaaid.apk')
-              else:
-                  with z.open('Mousaaid.apk') as src, open('Mousaaid.apk','wb') as dest:
-                      shutil.copyfileobj(src,dest,1024*1024)
-          with open('Mousaaid.apk','rb') as apk:
-              assert hashlib.file_digest(apk,'sha256').hexdigest() == '2ac29ee9220a480ace3d04444031952c8271ea47c3fdb50ccf889e538b89b3d5'
-          print('Verified APK from 1b05478')
-          PY
+          npm ci --no-audit --no-fund
+          npm run check
+          node --test *.test.mjs
+          python -m pip install openpyxl==3.1.5
+          python test_exports.py -v
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        if: github.event_name != 'pull_request'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compile ARM64 release
+        if: github.event_name != 'pull_request'
+        env:
+          NODE_ENV: production
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
+          npx --no-install expo prebuild --platform android --no-install
+          grep -q '^expo.useLegacyPackaging=true' android/gradle.properties
+          bash android/gradlew -p android :app:assembleRelease --max-workers 2 \
+            -PreactNativeArchitectures=arm64-v8a -PrnllamaBuildFromSource=false \
+            -PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm
+      - name: Retrieve pinned PaddleOCR-VL 1.8 weights
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
+          base=https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/160d75aebaf1c56c6bd3b8b195e14d2a2b9b52a2
+          for file in PaddleOCR-VL-1.8-GGUF{,-mmproj}.gguf; do
+            curl --fail --location --silent --show-error --retry 4 "$base/$file" -o "$RUNNER_TEMP/$file"
+          done
+      - name: Sign with a disposable test key and verify the embedded models
+        run: |
+          umask 077
+          openssl rand -hex 24 > "$RUNNER_TEMP/pass"
+          keytool -genkeypair -alias preview -keyalg RSA -keysize 3072 -validity 365 \
+            -keystore "$RUNNER_TEMP/test.p12" -storepass:file "$RUNNER_TEMP/pass" \
+            -storetype PKCS12 -dname "CN=Mousaaid Test"
+          python package_offline.py --base android/app/build/outputs/apk/release/app-release.apk \
+            --models "$RUNNER_TEMP" --license ../../docs/models/paddle-vl18/PaddleOCR-LICENSE.txt \
+            --tools "$ANDROID_HOME/build-tools/37.0.0" --keystore "$RUNNER_TEMP/test.p12" \
+            --password-file "$RUNNER_TEMP/pass" --output Mousaaid.apk
+          size=$(stat -c %s Mousaaid.apk)
+          if (( size >= 2147483648 )); then
+            echo "::error::APK reaches the 2 GiB release limit"
+            exit 1
+          fi
+          {
+            echo "## Offline Android test package"
+            echo "Download **Mousaaid.apk** ($size bytes). Temporary test key, clean install required."
+            echo
+            echo "SHA-256"
+            echo
+            echo "    $(sha256sum Mousaaid.apk)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Release build memory before emulation
+        run: |
+          bash android/gradlew -p android --stop || true
+          rm -f "$RUNNER_TEMP"/PaddleOCR-VL-1.8-GGUF*.gguf
+          df -h .
       - name: Boot clean Google APIs emulator
         run: |
           set -eu
@@ -55,7 +113,7 @@ jobs:
           adb shell getprop ro.product.cpu.abilist
           adb shell getprop ro.product.cpu.abilist | grep -q arm64-v8a
           adb shell df -h /data
-      - name: Install and reproduce original launch
+      - name: Check cold launch with extracted native libraries
         run: |
           set -eu
           adb install --no-incremental Mousaaid.apk
@@ -79,6 +137,13 @@ jobs:
           name: launch-report
           retention-days: 1
           path: |
-            launch.png
-            window.xml
-            emulator.log
+            apps/mobile/launch.png
+            apps/mobile/window.xml
+            apps/mobile/emulator.log
+      - name: Save verified APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: apps/mobile/Mousaaid.apk
+          archive: false
+          retention-days: 3
+          if-no-files-found: error

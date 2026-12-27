@@ -1,8 +1,8 @@
-const { withAppBuildGradle, withProjectBuildGradle } = require('expo/config-plugins');
+const { withAppBuildGradle, withProjectBuildGradle, withGradleProperties } = require('expo/config-plugins');
 
 module.exports = ({ config }) => {
   if (process.env.MOUSAAID_ANDROID_OFFLINE !== '1') return config;
-  const offline = {
+  const offline = withGradleProperties({
     ...config,
     name: 'Mousaaid Offline',
     updates: { enabled: false },
@@ -13,7 +13,14 @@ module.exports = ({ config }) => {
       blockedPermissions: ['android.permission.INTERNET'],
     },
     extra: { ...config.extra, androidOffline: true },
-  };
+  }, project => {
+    // Have Android extract the ARM64 libraries at install time. In translated
+    // processes SoLoader may otherwise search only the host ABI inside the APK.
+    const key = 'expo.useLegacyPackaging';
+    project.modResults = project.modResults.filter(entry => entry.key !== key);
+    project.modResults.push({ type: 'property', key, value: 'true' });
+    return project;
+  });
   if (process.platform !== 'win32') return offline;
 
   const app = withAppBuildGradle(offline, config => {

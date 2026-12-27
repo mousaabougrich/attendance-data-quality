@@ -1,5 +1,9 @@
 # Change history and handoffs
 
+## 2026-12-27 - Android release startup
+
+- Codex reproduced a missing libreactnative.so in run 52093657246 on an ARM-translated Android 11 emulator. Enabled install-time native extraction for offline builds and added packaging and launch checks. Expo configuration verified locally. Physical Samsung crash remains unconfirmed.
+
 ## 2026-12-26 — Mobile page correction, review and Excel roster copies
 
 - Codex added a local page filter and original comparison, multilingual rule-based cell flags, and an on-device worksheet mapping preview with exact ID matching and blank-only writes. Updated mobile dependencies, documentation and tests. Recognition weights are unchanged.
