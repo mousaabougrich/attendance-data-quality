@@ -50,6 +50,7 @@ jobs:
           bash android/gradlew -p android :app:assembleRelease --max-workers 2 \
             -PreactNativeArchitectures=arm64-v8a,x86_64 -PrnllamaBuildFromSource=false \
             -PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm
+          grep -F 'expo.modules.gl.GLView ->' android/app/build/outputs/mapping/release/mapping.txt || true
       - name: Retrieve pinned PaddleOCR-VL 1.8 weights
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"
@@ -122,7 +123,7 @@ jobs:
           adb shell am start -W -n "$pkg/.MainActivity" || true
           sleep 18
           adb shell dumpsys package "$pkg" | grep 'primaryCpuAbi'
-          adb shell dumpsys package "$pkg" | grep 'primaryCpuAbi=x86_64' || true
+          adb shell dumpsys package "$pkg" | grep 'primaryCpuAbi=x86_64'
           adb logcat -d -b crash | tail -100
           adb logcat -d -v brief | grep -Ei 'ReactNativeJS|AndroidRuntime|FATAL EXCEPTION|UnsatisfiedLink|app.mousaaid|Fatal signal|ExpoGL|EGL_BAD|SoLoader' | tail -100 || true
           adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true

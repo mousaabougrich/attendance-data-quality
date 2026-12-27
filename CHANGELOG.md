@@ -1,5 +1,9 @@
 # Change history and handoffs
 
+## 2026-12-27 - Preserve the Expo GL constructor
+
+- Codex reproduced the native Expo view constructor failure in run 52095843931 after removing ARM translation. Added a targeted R8 keep rule for GLView. Check login after two launches before sharing a test build. Samsung verification pending.
+
 ## 2026-12-27 - Android release startup
 
 - Codex reproduced a missing libreactnative.so in run 52093657246 on an ARM-translated Android 11 emulator. Enabled install-time native extraction for offline builds and added packaging and launch checks. Expo configuration verified locally. Physical Samsung crash remains unconfirmed.

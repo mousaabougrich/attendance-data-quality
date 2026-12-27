@@ -71,3 +71,5 @@ Send only the final **Mousaaid.apk**. Allow roughly 6 GB free before downloading
 Record the phone model, Android version, scan time shown on screen, any memory failure, and whether the exported student/date cells match the original. Test several consecutive scans and open both exported formats before relying on the package with real data.
 
 The offline APK uses install-time extraction of ARM64 libraries. The diagnostics branch tests startup on a clean Android 11 emulator using ARM translation. Confirm on a physical phone as well.
+
+Keep mousaaid-rules.pro next to app.config.js. Expo creates the scanner GLView by reflection, so the release build must preserve its constructor. The diagnostic APK includes ARM64 and x86_64.

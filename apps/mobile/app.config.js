@@ -21,9 +21,16 @@ module.exports = ({ config }) => {
     project.modResults.push({ type: 'property', key, value: 'true' });
     return project;
   });
-  if (process.platform !== 'win32') return offline;
+  const release = withAppBuildGradle(offline, project => {
+    const gradle = project.modResults;
+    const rule = 'android.buildTypes.release.proguardFile file("../../mousaaid-rules.pro")';
+    if (gradle.language !== 'groovy') throw Error('Expected Groovy Android build');
+    if (!gradle.contents.includes(rule)) gradle.contents += '\n' + rule + '\n';
+    return project;
+  });
+  if (process.platform !== 'win32') return release;
 
-  const app = withAppBuildGradle(offline, config => {
+  const app = withAppBuildGradle(release, config => {
     const gradle = config.modResults;
     const marker = 'CMAKE_OBJECT_PATH_MAX=250';
     if (gradle.language === 'groovy' && !gradle.contents.includes(marker)) {
