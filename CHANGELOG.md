@@ -1,5 +1,9 @@
 # Change history and handoffs
 
+## 2026-12-27 - Preserve the Expo GL native callback
+
+- Codex traced run 52097523491 through EXGLContextPrepare to a missing JNI method ID. Preserved GLContext.flush in the Android release rules. Recheck two cold launches with live GL. Physical device testing remains open.
+
 ## 2026-12-27 - Preserve the Expo GL constructor
 
 - Codex reproduced the native Expo view constructor failure in run 52095843931 after removing ARM translation. Added a targeted R8 keep rule for GLView. Check login after two launches before sharing a test build. Samsung verification pending.

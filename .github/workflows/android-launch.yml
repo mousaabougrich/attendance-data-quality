@@ -50,7 +50,8 @@ jobs:
           bash android/gradlew -p android :app:assembleRelease --max-workers 2 \
             -PreactNativeArchitectures=arm64-v8a,x86_64 -PrnllamaBuildFromSource=false \
             -PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm
-          grep -F 'expo.modules.gl.GLView ->' android/app/build/outputs/mapping/release/mapping.txt || true
+          grep -F 'expo.modules.gl.GLView -> expo.modules.gl.GLView:' android/app/build/outputs/mapping/release/mapping.txt
+          grep -F 'expo.modules.gl.GLContext -> expo.modules.gl.GLContext:' android/app/build/outputs/mapping/release/mapping.txt
       - name: Retrieve pinned PaddleOCR-VL 1.8 weights
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"

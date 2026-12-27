@@ -3,3 +3,7 @@
 -keep class expo.modules.gl.GLView {
     public <init>(android.content.Context, expo.modules.kotlin.AppContext);
 }
+# EXGLContextPrepare calls GetMethodID("flush", "()V") from C++.
+-keep class expo.modules.gl.GLContext {
+    public void flush();
+}
