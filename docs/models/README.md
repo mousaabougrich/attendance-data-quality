@@ -2,6 +2,8 @@
 
 | Candidate | Role | Evidence |
 | --- | --- | --- |
+| OpenCV grade grid v1 + VL 1.8 | Individual grades and five-row context | [Local comparison with and without v4](grade-grid-v1/README.md) |
+| Grade handwriting v2 | Local second reading for reviewed grade layouts | [Grouped diagnostic](grade-handwriting-v2/README.md) |
 | PP-StructureV3 | Experimental teacher-reviewed engine | [CPU comparison](paddle-structure/README.md) |
 | OpenCV grid detection + Tesseract | First runnable ruled-table baseline | [Model card and local results](opencv-tesseract/README.md) |
 | PaddleOCR-VL | Challenger for difficult layouts | Planned |

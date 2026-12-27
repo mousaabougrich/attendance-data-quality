@@ -1,5 +1,19 @@
 # Change history and handoffs
 
+## 2026-12-27 — Handwriting compatibility check
+
+- Codex added an unsigned gradient histogram fallback in grade_handwriting.py for builds missing HOGDescriptor. OpenCV 5 passed nine grid and handwriting tests. The CPU environment lacks psutil for test_vl_table. The GPU environment passed all fourteen tests. Replaying encrypted predictions with the fallback under OpenCV 4 gave 698/712 correct with one new error. Validate separately before deployment.
+
+## 2026-12-27 — Local handwriting review experiment
+
+- Codex added grade_handwriting.py, synthetic tests, API usage and a model card. Fourteen handwriting, grid and table tests passed. The CUDA baseline rerun matched previous outputs. Local second readings raised exact numeric matches from 682 to 699 of 712. No app, endpoint or cloud changes.
+- Four wrong numeric candidates escaped disagreement detection. Next, verify unclear grades and unfamiliar classes with teacher-confirmed data on additional sheets. The 99% goal and phone acceptance remain open.
+
+## 2026-12-27 — Local handwritten grade comparison
+
+- Codex added services/api/grade_grid.py, synthetic tests, service instructions and the grade-grid-v1 model card. Ten grid and parser tests passed. On three local photos, both GPU readers ran on isolated cells and five-row regions. Base with neighboring grades led at 682/712 exact numeric matches. Verified the extracted module reproduced all 15 context inputs. No app or endpoint rollout.
+- Incorrect grades and predictions on ambiguous handwriting remain. Next, verify identity and uncertainty handling on new teacher-confirmed sheets. No phone or workbook acceptance test performed.
+
 ## 2026-12-26 — Mobile page correction, review and Excel roster copies
 
 - Codex added a local page filter and original comparison, multilingual rule-based cell flags, and an on-device worksheet mapping preview with exact ID matching and blank-only writes. Updated mobile dependencies, documentation and tests. Recognition weights are unchanged.

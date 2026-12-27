@@ -1,5 +1,17 @@
 # Inference API
 
+## Local grade grid experiment
+
+Use OpenCV 4.10 with HOGDescriptor to reproduce the primary handwriting score. Builds without it use different gradient features. Refit and validate in the same environment.
+
+For an optional second reading, construct `grade_handwriting.HandwritingCheck(cells, labels)` from 34 × 108 grayscale crops with reviewed numeric labels, using only authorized local examples. Call `grade_handwriting.review_page(gray, table, model)` on an independent page and its scan_context table. It returns Reading objects with original, candidate and disagreement. Keep both values for teacher review. Never silently apply a suggestion. A missing value or agreement cannot establish correctness. Keep derived features private and discard the model after use. Run `python -B -m unittest test_grade_handwriting test_grade_grid test_vl_table`. See the [local evaluation](../../docs/models/grade-handwriting-v2/README.md).
+
+For the [five-row diagnostic](../../docs/models/grade-grid-v1/README.md), use `grade_grid.scan_context(gray, infer)` with a callback returning parsed `rows` and `stop` for the table prompt. The function checks synthetic row and column labels in order and rejects unverified blocks. It supports multiples of five rows and up to 13 columns. A passing layout check cannot verify handwriting.
+
+Run `python -B -m unittest test_grade_grid test_vl_table` here with OpenCV, NumPy and Pillow. The experimental `grade_grid.scan_vl(gray, infer)` accepts an upright, grayscale uint8 page and a local callback taking (RGB PIL image, token limit, prompt) and returning a dictionary with `text` and `stop` (finish reason). It uses the OCR prompt on one perspective-corrected cell per call. Keep the GPU worker warm and disable request logging. The existing phone endpoint is unchanged.
+
+The default layout requires a continuous band of 26 rows including one header and 14 columns including one trailing field. The returned 25 × 13 matrix follows physical top-to-bottom, left-to-right positions. Adjust Layout only for a verified template. No automatic orientation or student identification is performed. Check the detected corners and row identity before use. A missing or ambiguous band raises ValueError. A rejected, truncated or empty answer yields None for review. Plausible numbers can still be wrong. Never treat None as zero or a confirmed blank.
+
 Run `python -m unittest test_scan_pipeline test_attendance_scoring` here with the CPU requirements to exercise synthetic ruled grids, OCR disagreements, XLSX output and student/date scoring. These tests use simulated OCR responses. The attendance benchmark now shares its OTSL decoder with the preview.
 
 The isolated attendance comparison is recorded in [the VL 1.8 model card](../../docs/models/paddle-vl18/README.md). `prepare_attendance_vl.py` downloads pinned, checksummed official weights. `attendance_ocr_probe.py` saves full-page OCR text and geometry. `score_attendance.py` scores the screenshot's manually labeled absences by position and by recognized ID/date. `gguf_probe.py` accepts `--models` and `--max-tokens` to compare model versions without changing the app. The local phone endpoint uses the VL candidate.
