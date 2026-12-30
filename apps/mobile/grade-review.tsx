@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {Alert,FlatList,Image,Modal,Pressable,ScrollView,Text,TextInput,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {requireNativeModule} from 'expo';
-import {nextGrade,type GradeEngine,type GradePage} from './grade-block';
+import {nextGrade,reviewHints,type GradeEngine,type GradePage} from './grade-block';
 import {validMark,normalizeMark} from './workbook';
 import type {Messages} from './localization';
 import {layout,usePalette} from './theme';
@@ -17,6 +17,7 @@ export function GradeReview({page,table,t,photo,save,rtl}:{
   const [checked,setChecked]=useState<boolean[]>(()=>values.map(()=>false));
   const [hints,setHints]=useState<string[]>([]);
   const [failed,setFailed]=useState(false);
+  const [comparing,setComparing]=useState(false);
   const [filter,setFilter]=useState(false);
   const [active,setActive]=useState(-1);
   const [draft,setDraft]=useState('');
@@ -29,16 +30,19 @@ export function GradeReview({page,table,t,photo,save,rtl}:{
   const uri=(i:number)=>'data:image/jpeg;base64,'+page.cells[i];
   const align=rtl?'right':'left';
   useEffect(()=>{
-    if(count<8)return;
+    const inputs=values.map(v=>validMark(v)?String(Number(normalizeMark(v))):'');
+    const verified=inputs.map((v,i)=>checked[i]?v:'');
+    const usable=verified.filter((v,i)=>v&&page.features[i]);
+    if(usable.length<8||new Set(usable).size<2)return;
+    setComparing(true);
     let live=true;
     const timer=setTimeout(async()=>{
       try {
-        const inputs=values.map(v=>validMark(v)?String(Number(normalizeMark(v))):'');
-        const verified=inputs.map((v,i)=>checked[i]?v:'');
         const engine=requireNativeModule<GradeEngine>('MousaaidGrid');
         const result=await engine.suggest(page.features,verified,inputs);
-        if(live){setHints(result);setFailed(false)}
+        if(live)setHints(reviewHints(page.features,verified,inputs,result));
       }catch{if(live)setFailed(true)}
+      finally{if(live)setComparing(false)}
     },350);
     return ()=>{live=false;clearTimeout(timer)};
   },[page,checked,values,count]);
@@ -51,6 +55,9 @@ export function GradeReview({page,table,t,photo,save,rtl}:{
     const value=draft.trim();
     if(active<0 || (value&&!validMark(value)))return;
     const done=checked.map((v,i)=>v||i===active);
+    setHints([]);
+    setFailed(false);
+    setComparing(false);
     setChecked(done);
     setValues(values.map((v,i)=>i===active?value:v));
     edit(advance?nextGrade(active,flags,done):-1);
@@ -62,7 +69,8 @@ export function GradeReview({page,table,t,photo,save,rtl}:{
     finally{setSaving(false)}
   }
   function exportSheet(){
-    const bad=invalid.indexOf(true);
+    if(comparing)return;
+    const bad=invalid.findIndex((v,i)=>v||(!checked[i]&&!!hints[i]));
     if(bad>=0){edit(bad);return}
     if(count===values.length){void write();return}
     Alert.alert(t.exportReview,t.gradeWarning,[{text:t.cancel,style:'cancel'},{text:t.saveExcel,onPress:()=>void write()}]);
@@ -98,7 +106,7 @@ export function GradeReview({page,table,t,photo,save,rtl}:{
           {checked[i]?'✓ ':flags[i]?'! ':''}{values[i]||'—'}
         </Text>
       </Pressable>}/>
-    <Action title={t.saveExcel} primary icon="sheet" run={exportSheet} disabled={saving}/>
+    <Action title={comparing?t.comparingGrades:t.saveExcel} primary icon="sheet" run={exportSheet} disabled={saving||comparing}/>
     {active>=0&&<Modal visible onRequestClose={()=>edit(-1)} animationType="slide">
       <SafeAreaView style={{flex:1,backgroundColor:color.white,direction:rtl?'rtl':'ltr'}}>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{padding:20,gap:14}}>

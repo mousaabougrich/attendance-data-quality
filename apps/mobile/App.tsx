@@ -13,6 +13,8 @@ import { Action, Brand, LanguageMenu, Home, Login } from './welcome';
 import { isolate, supportedLanguage, translations, type Language } from './localization';
 import { DocumentCamera } from './document-camera';
 import { PagePreview } from './page-preview';
+import { DeviceGate } from './device-gate';
+import { discardCache } from './discard-cache';
 import { ScanResult } from './scan-result';
 
 const androidOffline = Platform.OS === 'android' && Constants.expoConfig?.extra?.androidOffline === true;
@@ -38,10 +40,10 @@ function initialLanguage(): Language {
   }
 }
 
-function Workspace() {
+function Workspace({lock}:{lock?:()=>void}) {
   const s=useStyles();
   const color=usePalette();
-  const [screen, setScreen] = useState<Screen>('welcome');
+  const [screen, setScreen] = useState<Screen>(lock?'home':'welcome');
   const [language, setLanguage] = useState<Language>(initialLanguage);
   function chooseLanguage(value: Language) {
     setLanguage(value);
@@ -62,7 +64,8 @@ function Workspace() {
   const [enhanced,setEnhanced]=useState<File|null>();
   const [original,setOriginal]=useState(false);
   const selected=(!original && enhanced) ? enhanced.uri : photo;
-  useEffect(()=>()=>{if(enhanced?.exists)enhanced.delete()},[enhanced]);
+  useEffect(()=>()=>discardCache(enhanced?.uri),[enhanced]);
+  useEffect(()=>()=>discardCache(photo),[photo]);
   useEffect(()=>{if(!photo)setEnhanced(null)},[photo]);
   const [marks,setMarks]=useState(['14','16,5','12']);
   const [saved,setSaved]=useState('');
@@ -102,6 +105,7 @@ function Workspace() {
     setScreen('scan-result');
   }
   function logout() {
+    if(lock){lock();return}
     setPhoto('');
     setSaved('');
     setMarks(['14','16,5','12']);
@@ -139,7 +143,7 @@ function Workspace() {
       <Brand />
       <LanguageMenu language={language} onChange={chooseLanguage} />
     </View>
-    {screen === 'welcome' && <Login t={t} rtl={rtl} onEnter={() => setScreen('home')} />}
+    {!lock && screen === 'welcome' && <Login t={t} rtl={rtl} onEnter={() => setScreen('home')} />}
     {screen === 'home' && <Home t={t} rtl={rtl} camera={attempt(openCamera)} gallery={attempt(pickPhoto)}
       sample={() => setScreen('review')} logout={logout} />}
     {screen === 'review' && <>
@@ -171,7 +175,22 @@ function Workspace() {
     </>}
   </ScrollView></SafeAreaView>;
 }
-export default function App(){return <SafeAreaProvider><Workspace/></SafeAreaProvider>;}
+function ProtectedWorkspace(){
+  const [language,setLanguage]=useState<Language>(initialLanguage);
+  function choose(l:Language){
+    setLanguage(l);
+    try{const file=languagePreference();if(!file.exists)file.create();file.writeSync(l)}catch{/* Session only. */}
+  }
+  return <DeviceGate language={language} choose={choose}>
+    {lock=><Workspace lock={()=>{setLanguage(initialLanguage());lock()}}/>}
+  </DeviceGate>;
+}
+
+export default function App(){
+  const protectedBuild=androidOffline||!__DEV__||
+    (Platform.OS==='ios'&&Constants.executionEnvironment!==ExecutionEnvironment.StoreClient);
+  return <SafeAreaProvider>{protectedBuild?<ProtectedWorkspace/>:<Workspace/>}</SafeAreaProvider>;
+}
 const useStyles=themed(color=>StyleSheet.create({
   page:{flex:1,backgroundColor:color.white},
   topBar:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:12},

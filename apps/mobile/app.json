@@ -15,6 +15,9 @@
         }
       ],
       "expo-sharing",
+      ["expo-local-authentication", {
+        "faceIDPermission": "Use Face ID to unlock Mousaaid and protect your scans."
+      }],
       [
         "expo-camera",
         {

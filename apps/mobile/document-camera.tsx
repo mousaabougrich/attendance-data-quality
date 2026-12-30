@@ -4,6 +4,7 @@ import { Image, Pressable, StatusBar, StyleSheet, Text, View } from 'react-nativ
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Messages } from './localization';
 import { Icon } from './icons';
+import { discardCache } from './discard-cache';
 import { Action } from './welcome';
 
 export function DocumentCamera({ messages: t, rtl, onClose, onUsePhoto }: {
@@ -19,6 +20,7 @@ export function DocumentCamera({ messages: t, rtl, onClose, onUsePhoto }: {
   const [failed, setFailed] = useState(false);
   const [captureFailed, setCaptureFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const transferred=useRef(false);
   const [photo, setPhoto] = useState('');
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
 
@@ -27,6 +29,8 @@ export function DocumentCamera({ messages: t, rtl, onClose, onUsePhoto }: {
     return () => { mounted.current = false; };
   }, []);
 
+  useEffect(()=>()=>{if(!transferred.current)discardCache(photo)},[photo]);
+
   async function capture() {
     if (!ready || !camera.current || takingPhoto.current) return;
     takingPhoto.current = true;
@@ -34,7 +38,7 @@ export function DocumentCamera({ messages: t, rtl, onClose, onUsePhoto }: {
     setBusy(true);
     try {
       const result = await camera.current.takePictureAsync({ quality: 0.92, exif: false });
-      if (!mounted.current) return;
+      if (!mounted.current) {discardCache(result?.uri);return}
       if (result?.uri) setPhoto(result.uri);
       else setCaptureFailed(true);
     } catch {
@@ -99,7 +103,7 @@ export function DocumentCamera({ messages: t, rtl, onClose, onUsePhoto }: {
         {captureFailed && <Text accessibilityLiveRegion="polite" style={s.hint}>{t.captureFailed}</Text>}
         {photo ? (
           <>
-            <Action title={t.usePhoto} run={() => onUsePhoto(photo)} primary />
+            <Action title={t.usePhoto} run={() => {transferred.current=true;onUsePhoto(photo)}} primary />
             <Action title={t.retakePhoto} run={reset} />
           </>
         ) : failed ? (

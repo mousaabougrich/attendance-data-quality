@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gradeBlock,nextGrade} from './grade-block.ts';
+import {gradeBlock,nextGrade,reviewHints} from './grade-block.ts';
 import {parseOfflineTable} from './offline-table.ts';
 
 function block(){
@@ -26,4 +26,15 @@ test('review advances to pending flags before other cells',()=>{
   assert.equal(nextGrade(0,[false,false,true],[true,false,false]),2);
   assert.equal(nextGrade(2,[false,false,true],[true,false,true]),1);
   assert.equal(nextGrade(1,[false,true],[true,true]),-1);
+});
+
+test('unfamiliar grades require review without a forced suggestion',()=>{
+  const values=['10','12','14','10','12','','0'];
+  const hints=reviewHints(['a','b','c','d','','f','g'],['10','12','','','','',''],values,
+    ['12','','12','12','','10','?']);
+  assert.deepEqual(hints,['','','?','12','?','','?']);
+  assert.deepEqual(values,['10','12','14','10','12','','0']);
+});
+test('discard a partial handwriting response rather than shifting hints',()=>{
+  assert.throws(()=>reviewHints(['a','b'],['',''],['9','10'],['9']),/Misaligned/);
 });

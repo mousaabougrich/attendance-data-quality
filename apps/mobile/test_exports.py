@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 from openpyxl import load_workbook
+from grade_fixture import expected, score
 
 APP = Path(__file__).resolve().parent
 FIXTURE = """
@@ -14,6 +15,8 @@ const {tableWorkbook, marksWorkbook, demoWorkbook, marksTable, structuredMarksTa
 const {openTemplate}=require('./template');
 const assert=require('node:assert/strict');
 const {gradeWorkbook}=require('./workbook');
+const synthetic=JSON.parse(fs.readFileSync('grades.json','utf8'));
+fs.writeFileSync('synthetic.xlsx',gradeWorkbook(synthetic.map(row=>row.map(v=>v==null?'':String(v))),'en'));
 const grid=Array.from({length:25},()=>Array(13).fill(''));
 grid[0][0]='١٢٫٥';
 grid[24][12]='16,5';
@@ -84,8 +87,18 @@ class MobileExportTests(unittest.TestCase):
             "--module", "node16", "--target", "es2022", "--skipLibCheck", "--strict",
             "--outDir", tmp.name, "workbook.ts", "pdf-table.ts", "template.ts",
         ], cwd=APP, check=True)
+        import json
+        (cls.folder / "grades.json").write_text(json.dumps(expected()),encoding="utf8")
         subprocess.run(["node", "-e", FIXTURE], cwd=tmp.name, check=True,
                        env={**os.environ, "NODE_PATH": str(modules)})
+
+    def test_all_grade_positions(self):
+        sheet = load_workbook(self.folder / "synthetic.xlsx").active
+        self.assertEqual(score(sheet), [])
+        sheet['B1'] = 0
+        sheet['E8'] = None
+        sheet['A1'] = '12.5'
+        self.assertEqual(score(sheet), ['A1','B1','E8'])
 
     def test_grade_grid(self):
         sheet = load_workbook(self.folder / "grid.xlsx").active

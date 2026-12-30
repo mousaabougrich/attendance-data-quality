@@ -1,5 +1,10 @@
 # Change history and handoffs
 
+## 2026-12-30 — Device unlock and scan privacy
+
+- Codex added Expo system authentication, an older Android credential fallback, Face ID permission for native iOS, two-minute background expiry, Android secure windows, backup exclusions, cache disposal and a final APK permission check. The offline Android login no longer uses the shared demo password. Added the grade review safeguards and synthetic export check to the test branch.
+- Four privacy unit tests passed locally. Build only in GitHub Actions. Check the signed artifact and test fingerprint, face, system credential fallback, cancellation, timeout and camera/gallery/export on real devices. The Expo Go preview remains a demo. No separate encrypted file vault or per-teacher accounts.
+
 ## 2026-12-27 — Offline Android grade review pilot
 
 - Codex added a local OpenCV module, five-section PaddleOCR-VL reading, session-only handwriting comparison, original cell crops and numeric Excel export. TypeScript, 25 Node tests and five export tests passed. Expo resolved the native module. No teacher data or learned private features included. Next, verify the signed test build on ARM64, including blank cells, orientation, cancellation and cold start.

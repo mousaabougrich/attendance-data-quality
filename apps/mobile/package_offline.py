@@ -61,8 +61,11 @@ def package(args):
         sign('verify', '--verbose', '--print-certs', aligned)
         run('zipalign', '-c', '-P', 16, 4, aligned)
         permissions = run('aapt2', 'dump', 'permissions', aligned)
-        if b'android.permission.INTERNET' in permissions or b'app.mousaaid.offline' not in permissions:
-            raise ValueError('Unexpected manifest')
+        declared = set(re.findall(rb"uses-permission[^:]*: name='android.permission.([A-Z_]+)'", permissions))
+        allowed = {b'CAMERA', b'USE_BIOMETRIC', b'USE_FINGERPRINT', b'VIBRATE'}
+        if (b'package: app.mousaaid.offline' not in permissions
+                or not {b'CAMERA', b'USE_BIOMETRIC'} <= declared <= allowed):
+            raise ValueError(f'Unexpected permissions: {declared}')
         print(permissions.decode())
         with ZipFile(aligned) as apk:
             validate(apk)

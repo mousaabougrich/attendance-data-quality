@@ -1,10 +1,20 @@
 # Mousaaid mobile
 
+### Device protection
+
+Build the Android APK with GitHub Actions only. On a protected device, tap Unlock Mousaaid. Android 11+ accepts Class 3 fingerprint or face authentication and the device PIN, pattern or password. Older Android versions offer a separate system credential button. Native iOS uses Face ID, Touch ID or passcode. Expo Go stays a demo for fictional records. Android system prompts and iOS LocalAuthentication keep biometric templates and passcodes outside the app. Anyone enrolled on the device or who knows its screen lock can unlock this workspace. It does not identify individual teachers.
+
+After two minutes in the background the workspace closes and unsaved work is discarded. Save before switching apps. Android blocks screenshots where supported, disables backup and device transfer, and restricts permissions to camera, system authentication and vibration. Scan workbooks use private cache. Camera and picker copies and temporary workbooks are cleaned up on normal disposal. A crash may leave cached copies. Files explicitly saved or shared and old versions' files remain outside this cleanup. The app does not provide separate file encryption.
+
+On a physical phone, test cancellation, failed unlock, no screen lock, biometric and credential success, logout, return after 120 seconds, screenshot and recents, camera, system gallery and offline export. Check exported files remain readable after logout. Use synthetic data. A new disposable signing key can require a fresh install. Save any required files before uninstalling.
+
 ### Android grade review pilot
+
+For a repeatable offline check, run `python grade_fixture.py --render grade-check.png` with Pillow 11+ in a temporary output location. Open the fictional image from the phone gallery in airplane mode. Confirm that A1 is 12.5, B1 is blank, E8 is zero and M25 is 16.5. Test a correction, restore the expected value, then save Excel. Run `python grade_fixture.py --check /path/to/export.xlsx` with openpyxl. Expect 325/325 numeric or blank matches. Record manual edits separately because corrected workbooks measure the review workflow, not raw recognition.
 
 Use **Read grades · 25 × 13** on the original, complete landscape sheet with its heading at the top. Portrait captures are rotated counterclockwise. This option expects one header and 25 student rows, with 13 grades followed by a separate field. For other layouts use the standard scanner. The pilot exports grades only in visual order, without names, IDs or header rows. Check the first and last rows against the original before exporting.
 
-Tap a crop to correct or confirm a grade. Empty and invalid readings and handwriting disagreements are flagged. After eight numeric confirmations spanning multiple grades, OpenCV compares handwriting using only current-session confirmations. Suggestions never replace a value. Inspect unflagged cells too. Excel accepts blanks or grades from zero to twenty. No grade workbook is written until you choose a destination. Confirmations are discarded on leaving the review screen.
+Tap a crop to correct or confirm a grade. Empty and invalid readings and handwriting disagreements are flagged. After eight numeric confirmations spanning multiple grades, OpenCV compares handwriting using only current-session confirmations. Suggestions never replace a value. A disagreement involving an unfamiliar grade or a missing handwriting sample requires visual review without a numeric suggestion. Saving waits for the current comparison and opens pending disagreements before export. Inspect unflagged cells too. Excel accepts blanks or grades from zero to twenty. No grade workbook is written until you choose a destination. Confirmations are discarded on leaving the review screen.
 
 Rebuild Android with the local Expo module under modules/mousaaid-grid. Verify autolinking, the bundled OpenCV library and both GGUF assets. Test in airplane mode with a fictional sheet. Measure accuracy and memory on-device before relying on these suggestions. Desktop results cannot establish phone accuracy.
 
@@ -16,7 +26,7 @@ From this directory run `npm ci` then `npm start -- --go --lan`. For an iPhone p
 
 Mousaaid starts in the phone's language when it supports English, Français or العربية. The top menu changes it immediately and saves the selection locally. Arabic controls read right to left. Each cell follows its own text direction and the columns stay in the order of the photo. Add interface copy to all three languages in `localization.ts`. Structured marks accept decimal points, French decimal commas and Arabic digits and decimal marks.
 
-Use `admin` in both demo fields to enter the workspace. This is a local simulation with no account, stored credentials or server authorization. Sign out from the workspace to reset the demo. The system appearance selects the light or dark palette. Camera capture always uses a dark viewfinder for contrast.
+Only in the development preview, use `admin` in both demo fields to enter the workspace. This is a local simulation with no account, stored credentials or server authorization. Sign out from the workspace to reset the demo. The system appearance selects the light or dark palette. Camera capture always uses a dark viewfinder for contrast.
 
 Drag horizontally across the scanner or camera to rotate its 3D mesh. Expo GL renders on first display and on drag. A bundled render covers startup and unavailable graphics contexts. The gallery and sample shortcuts use static renders of the corresponding meshes in `scanner-model.ts`. Run `node --test design.test.mjs table-review.test.mjs` to check geometry, credentials, language coverage and review behavior.
 
@@ -64,18 +74,10 @@ Each cloud run generates a fresh test key. Use a clean test device or profile. A
 
 The ARM64 family build embeds the JavaScript bundle, disables updates and removes Android's internet permission. Recognition runs on the phone using the same two pinned PaddleOCR-VL 1.8 files. It currently uses two CPU threads and processes the selected preview. A close, clear photo helps. The first test should use a fictional sheet.
 
-Set `MOUSAAID_ANDROID_OFFLINE=1` for both Android prebuild and Gradle. From this directory run `npx expo prebuild --platform android --no-install`, then `.\android\gradlew.bat -p android :app:assembleRelease --max-workers 2 "-PreactNativeArchitectures=arm64-v8a" "-PrnllamaBuildFromSource=false" "-PrnllamaVariants=rnllama,rnllama_v8_2_dotprod,rnllama_v8_2_dotprod_i8mm"` with JDK 17 and the Android SDK installed. Use a dedicated test signing key when distributing the APK. Generated native files and signing keys stay local. On Windows, use a short Gradle cache path such as a local drive mapping to avoid Ninja filename limits. Offline prebuild shortens the CMake output paths for the app and its native libraries.
-
-If Windows reports a CMake library under OneDrive as "not a regular file", append `-I "$PWD\onedrive.gradle" --no-watch-fs` to the Gradle command in PowerShell. This makes regular copies of the generated native libraries before packaging.
-
-The Gradle APK is an intermediate file. Use Python 3.11+ with JDK 17 on PATH to embed the two pinned files, align the APK and sign with the family key. Use local paths outside source control. The password file holds the keystore password on one line. Keep it and the key private. From apps/mobile run
-
-```sh
-python package_offline.py --base android/app/build/outputs/apk/release/app-release.apk --models ../../services/api/models/vl-1.8-gguf --license /path/to/PaddleOCR-LICENSE.txt --tools /path/to/sdk/build-tools/37.0.0 --keystore /path/to/family.p12 --password-file /private/password.local --output /path/to/output/Mousaaid.apk
-```
+The workflow supplies the offline configuration for native generation and compilation. Use only the final signed artifact.
 
 The packager checks the offline config, embedded loader, native reader, APK signature, alignment, manifest permissions and model SHA-256 values before publishing the output. Run `node --test android-models.test.mjs` for simulated interruption, reuse and low-space cases. Keep the installer under 2 GB and test the actual signed file on ARM64 hardware.
 
-Send only the final **Mousaaid.apk**. Allow roughly 6 GB free before downloading for the installer, installed package and private model copies. Install, turn on airplane mode, enter `admin` in both demo fields, choose a photo and tap **Read sheet**. Keep the app open while the first scan streams 1.82 GB from the APK into private storage. No PC, downloads, or model selection are needed. Later scans reuse the files. After an interrupted setup, retry to resume from the last complete file. Tap **Save Excel** or **Save PDF** and choose a folder. Delete the downloaded APK after installation to reclaim space. Earlier builds that imported files manually may still store their own copies.
+Send only the final **Mousaaid.apk**. Allow roughly 6 GB free before downloading for the installer, installed package and private model copies. Install, turn on airplane mode, unlock with the device prompt, choose a photo and tap **Read sheet**. Keep the app open while the first scan streams 1.82 GB from the APK into private storage. No PC, downloads, or model selection are needed. Later scans reuse the files. After an interrupted setup, retry to resume from the last complete file. Tap **Save Excel** or **Save PDF** and choose a folder. Delete the downloaded APK after installation to reclaim space. Earlier builds that imported files manually may still store their own copies.
 
 Record the phone model, Android version, scan time shown on screen, any memory failure, and whether the exported student/date cells match the original. Test several consecutive scans and open both exported formats before relying on the package with real data.

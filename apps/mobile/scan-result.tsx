@@ -1,4 +1,5 @@
 import { TemplatePicker } from './template-picker';
+import { discardCache } from './discard-cache';
 import { GradeReview } from './grade-review';
 import type { GradePage } from './grade-block';
 import { gradeWorkbook } from './workbook';
@@ -48,6 +49,7 @@ export function ScanResult({ offline, grades, photo, originalPhoto, messages: t,
   const [section,setSection]=useState(0);
   const [gradePage,setGradePage]=useState<GradePage>();
   const [file, setFile] = useState<File | null>(null);
+  useEffect(()=>()=>discardCache(file?.uri),[file]);
   const [error, setError] = useState('');
   const [table, setTable] = useState<string[][] | null>(null);
   const [structured, setStructured] = useState(false);
@@ -137,10 +139,10 @@ export function ScanResult({ offline, grades, photo, originalPhoto, messages: t,
       }
       retake = false;
       failure = t.excelSaveFailed;
-      const output = new File(Paths.document, 'Mousaaid-' + Date.now() + '.xlsx');
+      const output = new File(Paths.cache, 'Mousaaid-' + Date.now() + '.xlsx');
       const bytes = records ? structuredMarksTableWorkbook(cells, initialLanguage) : tableWorkbook(cells, initialLanguage);
       output.create();
-      await output.write(bytes);
+      try { await output.write(bytes); } catch(error){discardCache(output.uri);throw error}
       if (request.current !== controller || controller.signal.aborted) {
         output.delete();
         throw Error('Conversion cancelled');
@@ -200,8 +202,10 @@ export function ScanResult({ offline, grades, photo, originalPhoto, messages: t,
     const cells = table;
     if (!cells || exportingPdf) return;
     setExportingPdf(true);
+    let temporaryPdf:string|undefined;
     try {
       const pdf = await printToFileAsync({html: pdfTableHtml(cells, initialLanguage), width: 842, height: 595});
+      temporaryPdf=pdf.uri;
       if (offline && Platform.OS === 'android') {
         await saveToFolder(new File(pdf.uri), 'application/pdf', file?.name.replace(/\.xlsx$/, '.pdf'));
         return;
@@ -211,6 +215,7 @@ export function ScanResult({ offline, grades, photo, originalPhoto, messages: t,
     } catch {
       Alert.alert(t.actionFailed, t.pdfFailed);
     } finally {
+      if(offline&&Platform.OS==='android')discardCache(temporaryPdf);
       setExportingPdf(false);
     }
   }

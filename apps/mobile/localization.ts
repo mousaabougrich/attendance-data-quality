@@ -9,6 +9,11 @@ export function supportedLanguage(locale: string): Language {
 // One entry per label keeps translations together. All three languages are required.
 const labels = {
   gradeSheet: {en:'Read grades · 25 × 13',fr:'Lire les notes · 25 × 13',ar:'قراءة النقط · 25 × 13'},
+  unlock: {en:'Unlock Mousaaid',fr:'Déverrouiller Mousaaid',ar:'فتح مساعد'},
+  useCredential: {en:'Use screen lock',fr:'Utiliser le verrouillage',ar:'استخدام قفل الشاشة'},
+  lockCopy: {en:'Use your fingerprint, face or device passcode. After two minutes in the background, unsaved scans are cleared.',fr:'Utilisez votre empreinte, votre visage ou le code de votre appareil. Après deux minutes en arrière-plan, les scans non enregistrés sont effacés.',ar:'استخدم بصمة الإصبع أو الوجه أو رمز قفل الجهاز. تُمسح النتائج غير المحفوظة بعد دقيقتين في الخلفية.'},
+  lockSetup: {en:'Set a PIN, pattern or password in your device settings first.',fr:'Configurez un code, un schéma ou un mot de passe dans les paramètres de votre appareil.',ar:'اضبط رمزًا أو نمطًا أو كلمة مرور في إعدادات الجهاز أولاً.'},
+  lockFailed: {en:'Could not verify your screen lock. Try again.',fr:'Impossible de vérifier le verrouillage. Réessayez.',ar:'تعذّر التحقق من قفل الشاشة. حاول مجددًا.'},
   gradeHelp: {en:'Original photo · Grades only. Check row order and blanks against the photo. Tap a grade to correct it.',fr:'Photo originale · Notes seules. Vérifiez les lignes et les cases vides sur la photo. Touchez une note pour la corriger.',ar:'الصورة الأصلية · النقط فقط. راجع ترتيب الصفوف والخانات الفارغة مع الصورة. اضغط على نقطة لتصحيحها.'},
   gradeError: {en:'Could not verify this 25 × 13 grid. Use a complete landscape photo with the heading at the top, or try Read sheet for other layouts.',fr:'Grille 25 × 13 non vérifiée. Utilisez une photo complète en paysage avec le titre en haut ou la lecture standard pour un autre format.',ar:'تعذر التحقق من شبكة 25 × 13. استخدم صورة أفقية كاملة والعنوان في الأعلى أو القراءة العادية لبقية الجداول.'},
   allGrades: {en:'All',fr:'Tout',ar:'الكل'},
@@ -20,6 +25,7 @@ const labels = {
   gradeRange: {en:'Enter 0–20 or clear the field for a blank.',fr:'Saisissez une note de 0 à 20 ou effacez le champ.',ar:'أدخل نقطة بين 0 و20 أو امسح الحقل لتركه فارغاً.'},
   gradeWarning: {en:'Some grades are unchecked. This file contains only grades in photo order, without student names or IDs. Save anyway?',fr:'Certaines notes restent à vérifier. Le fichier contient les notes dans l’ordre de la photo, sans noms ni identifiants. Enregistrer ? ',ar:'بعض النقط لم تتم مراجعتها. يحتوي الملف على النقط فقط بترتيب الصورة دون أسماء أو معرفات. هل تريد الحفظ؟'},
   noFlags: {en:'No flagged grades. Check the rest against the photo.',fr:'Aucune note signalée. Vérifiez les autres sur la photo.',ar:'لا توجد تنبيهات. راجع باقي النقط مع الصورة.'},
+  comparingGrades: {en:'Checking handwriting…',fr:'Vérification de l’écriture…',ar:'جارٍ التحقق من الخط…'},
   checkUnavailable: {en:'Handwriting comparison unavailable. Check each cell.',fr:'Comparaison indisponible. Vérifiez chaque case.',ar:'المقارنة غير متاحة. راجع كل خانة.'},
   loginCopy: {
     en: "Sign in to your teaching workspace.",

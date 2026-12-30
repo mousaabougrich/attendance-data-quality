@@ -18,3 +18,17 @@ export function nextGrade(current:number, flags:boolean[], checked:boolean[]) {
   const order=flags.map((_,i)=>(current+1+i)%flags.length);
   return order.find(i=>flags[i]&&!checked[i]) ?? order.find(i=>!checked[i]) ?? -1;
 }
+
+// A classifier trained on a few confirmed grades cannot propose an unseen grade.
+// Preserve the disagreement but hide a forced choice outside its vocabulary.
+export function reviewHints(features:string[],verified:string[],inputs:string[],result:string[]) {
+  if ([features,verified,result].some(a=>a.length!==inputs.length)) throw Error('Misaligned handwriting results');
+  const known=new Set(verified.filter((v,i)=>v&&features[i]));
+  return inputs.map((v,i)=>{
+    if (!v||verified[i]) return '';
+    const hint=result[i];
+    if (!features[i]) return '?';
+    if (!hint||hint===v) return '';
+    return known.has(v)&&known.has(hint)?hint:'?';
+  });
+}
