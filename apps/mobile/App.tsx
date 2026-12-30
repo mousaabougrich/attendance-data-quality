@@ -9,7 +9,7 @@ import {Directory, File, Paths} from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import {demoWorkbook, sampleId, validMark} from './workbook';
 import { themed, usePalette, layout } from './theme';
-import { Action, Brand, LanguageMenu, Home, Login } from './welcome';
+import { Action, Account, Brand, LanguageMenu, Home, Login } from './welcome';
 import { isolate, supportedLanguage, translations, type Language } from './localization';
 import { DocumentCamera } from './document-camera';
 import { PagePreview } from './page-preview';
@@ -59,6 +59,19 @@ function Workspace({lock}:{lock?:()=>void}) {
   const alignment = rtl ? s.right : s.left;
 
   const [offline, setOffline] = useState(false);
+  type Start='table'|'grid'|'template';
+  const [start,setStart]=useState<Start>('table');
+  function begin(mode:Start,useCamera:boolean){
+    setStart(mode);
+    void (useCamera?openCamera():pickPhoto(mode)).catch(()=>Alert.alert(t.actionFailed,t.retry));
+  }
+  function tool(mode:'grid'|'template'){
+    Alert.alert(mode==='grid'?t.quickGrid:t.quickBook,mode==='grid'?t.gridStart:t.bookStart,[
+      {text:t.takePhoto,onPress:()=>begin(mode,true)},
+      {text:t.gallery,onPress:()=>begin(mode,false)},
+      {text:t.cancel,style:'cancel'},
+    ]);
+  }
   const [grades, setGrades] = useState(false);
   const [photo,setPhoto]=useState('');
   const [enhanced,setEnhanced]=useState<File|null>();
@@ -85,12 +98,12 @@ function Workspace({lock}:{lock?:()=>void}) {
     }
     setScreen('camera');
   }
-  async function pickPhoto() {
+  async function pickPhoto(mode:Start=start) {
     const result=await Picker.launchImageLibraryAsync({mediaTypes:['images'],quality:0.9});
-    if (!result.canceled) selectPhoto(result.assets[0].uri);
+    if (!result.canceled) selectPhoto(result.assets[0].uri,mode);
   }
-  function selectPhoto(uri: string) {
-    setEnhanced(undefined);
+  function selectPhoto(uri: string,mode:Start=start) {
+    setEnhanced(mode==='grid'?null:undefined);
     setOriginal(false);
     setPhoto(uri);
     setScreen('scan');
@@ -131,7 +144,7 @@ function Workspace({lock}:{lock?:()=>void}) {
   }
   const attempt=(work:()=>Promise<void>)=>()=>work().catch(()=>Alert.alert(t.actionFailed, t.retry));
   if (screen === 'scan-result') {
-    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult grades={grades} offline={offline} photo={grades ? photo : selected} originalPhoto={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
+    return <SafeAreaView style={s.page}><StatusBar barStyle={color.dark?'light-content':'dark-content'} /><ScanResult templateMode={start==='template'&&!grades} grades={grades} offline={offline} photo={grades ? photo : selected} originalPhoto={photo} messages={t} initialLanguage={language} onBack={() => setScreen('scan')} onRetake={attempt(openCamera)} /></SafeAreaView>;
   }
   if (screen === 'camera') {
     return <DocumentCamera messages={t} rtl={rtl} onClose={() => setScreen(photo ? 'scan' : 'home')}
@@ -141,11 +154,17 @@ function Workspace({lock}:{lock?:()=>void}) {
   <ScrollView key={screen} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={[s.body, { direction: rtl ? 'rtl' : 'ltr' }]}>
     <View style={s.topBar}>
       <Brand />
-      <LanguageMenu language={language} onChange={chooseLanguage} />
+      <View style={{flexDirection:'row',alignItems:'center',gap:4}}>
+        <LanguageMenu language={language} onChange={chooseLanguage} />
+        {screen==='home'&&<>
+          <View style={{width:1,height:21,backgroundColor:color.line}}/>
+          <Account t={t} logout={logout} sample={()=>setScreen('review')}/>
+        </>}
+      </View>
     </View>
     {!lock && screen === 'welcome' && <Login t={t} rtl={rtl} onEnter={() => setScreen('home')} />}
-    {screen === 'home' && <Home t={t} rtl={rtl} camera={attempt(openCamera)} gallery={attempt(pickPhoto)}
-      sample={() => setScreen('review')} logout={logout} />}
+    {screen === 'home' && <Home t={t} rtl={rtl} offline={androidOffline} camera={()=>begin('table',true)} gallery={()=>begin('table',false)}
+      grade={()=>tool('grid')} template={()=>tool('template')} />}
     {screen === 'review' && <>
       <Text accessibilityRole="header" style={[s.title, alignment]}>{t.review}</Text>
       <Text style={[s.sub, alignment]}>{t.sampleDetails}</Text>
@@ -166,12 +185,12 @@ function Workspace({lock}:{lock?:()=>void}) {
         <Action title={t.skipScan} run={()=>setEnhanced(null)} compact /></>}
       {enhanced && <Action title={original?t.useEnhanced:t.useOriginal} run={()=>setOriginal(!original)} compact />}
       {!androidOffline && <Text style={[s.sub, alignment]}>{t.previewPrivacy}</Text>}
-      <Action disabled={enhanced===undefined} title={t.extractPhoto} icon="scan" run={() => readPhoto(androidOffline)} primary />
-      {androidOffline && <Action disabled={enhanced===undefined} title={t.gradeSheet} icon="sheet" run={()=>readPhoto(true,true)} />}
+      <Action disabled={enhanced===undefined} title={t.extractPhoto} icon="scan" run={() => readPhoto(androidOffline)} primary={start!=='grid'} />
+      {androidOffline && <Action disabled={enhanced===undefined} title={t.gradeSheet} primary={start==='grid'} icon="sheet" run={()=>readPhoto(true,true)} />}
       {Platform.OS === 'ios' && Constants.executionEnvironment !== ExecutionEnvironment.StoreClient &&
         <Action disabled={enhanced===undefined} title={t.offlineTest} run={() => readPhoto(true)} />}
       <Action title={t.retakePhoto} icon="camera" run={attempt(openCamera)} compact />
-      <Action title={t.gallery} icon="gallery" run={attempt(pickPhoto)} compact />
+      <Action title={t.gallery} icon="gallery" run={attempt(()=>pickPhoto())} compact />
     </>}
   </ScrollView></SafeAreaView>;
 }

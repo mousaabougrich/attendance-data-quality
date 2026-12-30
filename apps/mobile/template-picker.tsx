@@ -13,7 +13,7 @@ type Book=ReturnType<typeof openTemplate>;
 type Sheet=ReturnType<Book['select']>;
 const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-export function TemplatePicker({table,t,rtl,share}:{table:string[][];t:Messages;rtl:boolean;share:(file:File)=>Promise<void>}) {
+export function TemplatePicker({primary=false,table,t,rtl,share}:{primary?:boolean;table:string[][];t:Messages;rtl:boolean;share:(file:File)=>Promise<void>}) {
   const color=usePalette();
   const [book,setBook]=useState<Book>();
   const [sheet,setSheet]=useState<Sheet>();
@@ -66,7 +66,7 @@ export function TemplatePicker({table,t,rtl,share}:{table:string[][];t:Messages;
   }
   const font={color:color.ink,fontSize:16,textAlign:rtl?'right' as const:'left' as const};
   return <>
-    <Action compact title={t.template} run={pick} disabled={busy}/>
+    <Action primary={primary} compact={!primary} title={t.template} run={pick} disabled={busy}/>
     {book && scan && <Modal visible onRequestClose={()=>{if(!busy)close()}}>
       <SafeAreaView style={{flex:1,backgroundColor:color.white,direction:rtl?'rtl':'ltr'}}>
         <Action title={t.cancel} compact run={close} disabled={busy}/>

@@ -1,5 +1,10 @@
 # Change history and handoffs
 
+## 2026-12-30 — Teacher’s Desk and guided review
+
+- Codex updated the mobile workspace, device gate, trilingual copy, grade review and template entry. The three illustrated assets are bundled static renders. Source crops and numeric cells use one shared position window, with an overview, corrections and flagged-cell navigation. Names are not inferred in grade-only mode.
+- TypeScript passed without emitting files. All 32 Node tests passed, including alignment across 325 positions. Next, check the GitHub Actions build, Arabic layout, manual corrections, dismissal and Excel export on a physical phone. No local binary build.
+
 ## 2026-12-30 — Device unlock and scan privacy
 
 - Codex added Expo system authentication, an older Android credential fallback, Face ID permission for native iOS, two-minute background expiry, Android secure windows, backup exclusions, cache disposal and a final APK permission check. The offline Android login no longer uses the shared demo password. Added the grade review safeguards and synthetic export check to the test branch.

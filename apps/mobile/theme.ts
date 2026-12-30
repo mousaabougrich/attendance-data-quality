@@ -1,15 +1,15 @@
 import { useColorScheme } from 'react-native';
 
 const day = {
-  dark: false, white: '#FFFDF9', paper: '#F5F2ED', surface: '#FFFFFF', ink: '#1C2133',
-  muted: '#606476', line: '#E3DFDA', orange: '#B13909', deep: '#692206',
-  peach: '#FFE6D3', hero: '#FFD0A3', button: '#C1430B', onButton: '#FFFFFF',
+  dark: false, white: '#FFFFFF', paper: '#F6F5F4', surface: '#FFFFFF', ink: '#222124',
+  muted: '#686568', line: '#E6E3E2', orange: '#B13909', deep: '#692206',
+  peach: '#FFF1E8', hero: '#FFE6D8', button: '#C1430B', onButton: '#FFFFFF',
   shade: '#68270620', mint: '#D6F4E8', green: '#11644F', danger: '#B72924',
 };
 const night: typeof day = {
-  dark: true, white: '#11131C', paper: '#1E2230', surface: '#202432', ink: '#FCF8F4',
-  muted: '#BEC3D2', line: '#383E4D', orange: '#FFAD75', deep: '#FFE3D0',
-  peach: '#3C291F', hero: '#743B24', button: '#FF9255', onButton: '#231509',
+  dark: true, white: '#101012', paper: '#1A191B', surface: '#242326', ink: '#FAFAFB',
+  muted: '#C8C4C5', line: '#403E40', orange: '#FFAD75', deep: '#FFE3D0',
+  peach: '#372D2A', hero: '#251F1E', button: '#FF9255', onButton: '#231509',
   shade: '#00000066', mint: '#173831', green: '#89E6C6', danger: '#FFABA7',
 };
 export type Palette = typeof day;

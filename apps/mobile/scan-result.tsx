@@ -30,8 +30,8 @@ interface BundleSource extends TurboModule {
 type Row = { name: string; raw_mark: string; issues?: string[] };
 
 
-export function ScanResult({ offline, grades, photo, originalPhoto, messages: t, initialLanguage, onBack, onRetake }: {
-  grades: boolean;
+export function ScanResult({ templateMode, offline, grades, photo, originalPhoto, messages: t, initialLanguage, onBack, onRetake }: {
+  templateMode:boolean; grades: boolean;
   offline: boolean; photo: string; originalPhoto: string; messages: Messages; initialLanguage: Language; onBack: () => void; onRetake: () => void;
 }) {
   const styles = useStyles();
@@ -264,9 +264,9 @@ export function ScanResult({ offline, grades, photo, originalPhoto, messages: t,
   const idColumn = table && header ? findIdColumn(table[header.row]) : -1;
   const direction = {direction: rtl ? 'rtl' as const : 'ltr' as const};
   return <View style={[styles.page, direction]}>
-    <Action title={busy ? t.cancel : t.backToPhoto} run={onBack} compact />
+    {!gradePage&&<Action title={busy ? t.cancel : t.backToPhoto} run={onBack} compact />}
     {!gradePage&&<Text accessibilityRole="header" style={[layout.title, {color:color.ink}, alignment]}>{file ? t.readyTitle : grades?t.gradeSheet:t.extractPhoto}</Text>}
-    {gradePage&&table&&<GradeReview page={gradePage} table={table} t={t} rtl={rtl} photo={()=>setShowPhoto(true)}
+    {gradePage&&table&&<GradeReview back={onBack} page={gradePage} table={table} t={t} rtl={rtl} photo={()=>setShowPhoto(true)}
       save={async data=>{
         const bytes=gradeWorkbook(data,initialLanguage);
         const folder=await Directory.pickDirectoryAsync();
@@ -287,9 +287,10 @@ export function ScanResult({ offline, grades, photo, originalPhoto, messages: t,
         {table && <Text style={[styles.identity, alignment]}>{t.tableSize(table.length,table[0].length)}</Text>}
       </View>
       <Text style={[styles.identity, alignment]}>{[cropped && t.pageCropped, t.editHint].filter(Boolean).join(' · ')}</Text>
+      {templateMode&&table&&<TemplatePicker primary table={table} t={t} rtl={rtl} share={sendWorkbook}/>}
       <View style={styles.toolbar}>
         <Action title={t.viewPhoto} icon="gallery" run={() => setShowPhoto(true)} compact />
-        {table && <TemplatePicker table={table} t={t} rtl={rtl} share={sendWorkbook}/>}
+        {!templateMode && table && <TemplatePicker table={table} t={t} rtl={rtl} share={sendWorkbook}/>}
         {warnings.size>0 && <Action compact title={t.exportReview+' ('+warnings.size+')'} run={reviewNext}/>}
         {header && <Action title={t.reviewNames} icon="pencil" run={() => setReviewingNames(true)} compact />}
       </View>

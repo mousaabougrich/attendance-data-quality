@@ -8,6 +8,20 @@ export function supportedLanguage(locale: string): Language {
 
 // One entry per label keeps translations together. All three languages are required.
 const labels = {
+  quickGrid: {en:'Grade grid',fr:'Grille de notes',ar:'شبكة النقط'},
+  gridSize: {en:'25 rows × 13 grades',fr:'25 lignes × 13 notes',ar:'25 صفًا × 13 نقطة'},
+  gridStart: {en:'Use the complete 25 × 13 sheet with its header at the top.',fr:'Cadrez la grille de 25 × 13 en entier, avec son en-tête en haut.',ar:'ضع شبكة 25 × 13 كاملة مع العنوان في الأعلى.'},
+  quickBook: {en:'Excel template',fr:'Modèle Excel',ar:'نموذج Excel'},
+  bookCopy: {en:'Fill an existing workbook',fr:'Remplir un classeur existant',ar:'تعبئة ملف موجود'},
+  bookStart: {en:'First scan a sheet with student IDs. Choose your workbook after checking the scan.',fr:'Scannez une feuille avec les identifiants des élèves, puis choisissez le classeur après vérification.',ar:'امسح ورقة تتضمن رموز التلاميذ، ثم اختر ملف إكسل بعد المراجعة.'},
+  privateScan: {en:'Scans stay on this phone',fr:'Les scans restent sur ce téléphone',ar:'تبقى الصور على هذا الهاتف'},
+  accountMenu: {en:'Workspace options',fr:'Options de l’espace',ar:'خيارات مساحة العمل'},
+  reviewGrades: {en:'Review grades',fr:'Vérifier les notes',ar:'مراجعة النقط'},
+  editGrade: {en:'Edit grade',fr:'Modifier',ar:'تعديل النقطة'},
+  checkNext: {en:'Next',fr:'Suivant',ar:'التالي'},
+  sheetView: {en:'View full sheet',fr:'Voir toute la feuille',ar:'عرض الورقة كاملة'},
+  rowLabel: {en:'Row',fr:'Ligne',ar:'الصف'},
+  confirmValue: {en:'Confirm',fr:'Confirmer',ar:'تأكيد'},
   gradeSheet: {en:'Read grades · 25 × 13',fr:'Lire les notes · 25 × 13',ar:'قراءة النقط · 25 × 13'},
   unlock: {en:'Unlock Mousaaid',fr:'Déverrouiller Mousaaid',ar:'فتح مساعد'},
   useCredential: {en:'Use screen lock',fr:'Utiliser le verrouillage',ar:'استخدام قفل الشاشة'},
@@ -45,11 +59,11 @@ const labels = {
     ar: "للتجربة، اكتب admin في كلا الحقلين.",
   },
   greeting: { en: "Welcome back", fr: "Bon retour", ar: "أهلاً بعودتك" },
-  scanTitle: { en: "Scan a class sheet", fr: "Scanner une feuille", ar: "مسح ورقة القسم" },
+  scanTitle: { en: "Scan a sheet", fr: "Scanner une feuille", ar: "مسح ورقة القسم" },
   scanCopy: {
-    en: "Turn a photo into an editable table for Excel or PDF.",
-    fr: "Transformez une photo en tableau modifiable pour Excel ou PDF.",
-    ar: "حوّل صورة إلى جدول قابل للتعديل وصدّره بصيغة Excel أو PDF.",
+    en:'Turn a photo into Excel or PDF.',
+    fr:'Transformez une photo en fichier Excel ou PDF.',
+    ar:'حوّل صورة إلى ملف Excel أو PDF.',
   },
   importCopy: {
     en: "Use a photo already on your phone.",
@@ -57,7 +71,7 @@ const labels = {
     ar: "اختر صورة محفوظة على هاتفك.",
   },
   trySheet: { en: "Practice with a sample", fr: "Essayer un exemple", ar: "جرّب نموذجاً" },
-  shortcuts: { en: "More ways to start", fr: "Autres options", ar: "خيارات أخرى" },
+  shortcuts: { en: "Quick tools", fr: "Outils rapides", ar: "أدوات سريعة" },
   readyTitle: { en: "Review your sheet", fr: "Vérifier le tableau", ar: "مراجعة الجدول" },
   demoHint: {
     en: "Try editing a grade, then export the file.",
@@ -362,7 +376,7 @@ const labels = {
   retakePhoto: { en: "Retake", fr: "Reprendre", ar: "إعادة الالتقاط" },
   usePhoto: { en: "Use photo", fr: "Utiliser la photo", ar: "استخدام الصورة" },
   tryCameraAgain: { en: "Restart camera", fr: "Relancer l’appareil photo", ar: "إعادة تشغيل الكاميرا" },
-  gallery: { en: "Choose from gallery", fr: "Choisir dans la galerie", ar: "اختيار من معرض الصور" },
+  gallery: { en: "Choose from photos", fr: "Choisir dans la galerie", ar: "اختيار من معرض الصور" },
   inputsSelected: {
     en: "Workbook and photo selected.",
     fr: "Fichier Excel et photo sélectionnés.",

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gradeBlock,nextGrade,reviewHints} from './grade-block.ts';
+import {gradeWindow,gradeBlock,nextGrade,reviewHints} from './grade-block.ts';
 import {parseOfflineTable} from './offline-table.ts';
 
 function block(){
@@ -37,4 +37,19 @@ test('unfamiliar grades require review without a forced suggestion',()=>{
 });
 test('discard a partial handwriting response rather than shifting hints',()=>{
   assert.throws(()=>reviewHints(['a','b'],['',''],['9','10'],['9']),/Misaligned/);
+});
+
+test('all 325 focus positions share aligned photo and numeric windows',()=>{
+  for(let i=0;i<325;i++){
+    const rows=gradeWindow(i);
+    assert.equal(rows.length,4);
+    assert.ok(rows.flat().includes(i));
+    assert.equal(new Set(rows.flat()).size,12);
+    for(const row of rows){
+      assert.ok(row[0]>=0&&row[2]<325);
+      assert.equal(Math.floor(row[0]/13),Math.floor(row[2]/13));
+      assert.equal(row[2]-row[0],2);
+    }
+  }
+  for(const i of [-1,325,NaN,1.5])assert.throws(()=>gradeWindow(i));
 });

@@ -1,11 +1,10 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {AppState,Platform,ScrollView,Text,View} from 'react-native';
+import {AppState,Image,Platform,ScrollView,Text,View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {requireOptionalNativeModule} from 'expo';
 import * as LocalAuth from 'expo-local-authentication';
 import {expired,idleLimit,authOptions,authStatus} from './privacy';
 import {Action,Brand,LanguageMenu} from './welcome';
-import {Scanner} from './scanner';
 import {usePalette} from './theme';
 import {translations,type Language} from './localization';
 
@@ -62,7 +61,7 @@ export function DeviceGate({language,choose,children}:{
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
         <Brand/><LanguageMenu language={language} onChange={choose}/>
       </View>
-      <Scanner height={214}/>
+      <Image accessible={false} resizeMode="contain" source={require('./desk.png')} style={{height:210,width:'100%'}}/>
       <Text accessibilityRole="header" style={{textAlign:'center',fontSize:30,fontWeight:'800',color:c.ink}}>{t.greeting}</Text>
       <Text style={{textAlign:'center',fontSize:16,lineHeight:23,color:c.muted}}>{t.lockCopy}</Text>
       {!!error&&<Text accessibilityRole="alert" style={{color:c.danger,textAlign:'center'}}>{error}</Text>}

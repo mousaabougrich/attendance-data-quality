@@ -32,3 +32,11 @@ export function reviewHints(features:string[],verified:string[],inputs:string[],
     return known.has(v)&&known.has(hint)?hint:'?';
   });
 }
+
+// Anchor a 3-column, 4-row excerpt inside the physical grid, including at the edges.
+export function gradeWindow(index:number) {
+  if(!Number.isInteger(index)||index<0||index>=325)throw Error('Grade position out of range');
+  const row=Math.min(21,Math.max(0,Math.floor(index/13)-1));
+  const column=Math.min(10,Math.max(0,index%13-1));
+  return Array.from({length:4},(_,r)=>Array.from({length:3},(_,c)=>(row+r)*13+column+c));
+}

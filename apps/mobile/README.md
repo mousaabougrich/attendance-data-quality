@@ -1,5 +1,11 @@
 # Mousaaid mobile
 
+### Teacher’s Desk
+
+Use Take a photo or Choose from photos to read any table. Grade grid on offline Android offers both sources and prioritizes the original 25 × 13 scan. Excel template guides you to scan the roster first, then highlights the workbook picker in the result. Open the profile button to practice or sign out. On the desktop-connected preview use fictional data only.
+
+In Review grades the upper four rows show individual photo crops and the lower four show the values to export. The orange outlines point to the same position. Select any position, edit or confirm, or go to the next pending cell. Rows and columns stay in visual order for all languages. View full sheet opens the overview and its flagged filter. The gallery icon shows the original. Row numbers are positions, not student identities. Verify them against the source.
+
 ### Device protection
 
 Build the Android APK with GitHub Actions only. On a protected device, tap Unlock Mousaaid. Android 11+ accepts Class 3 fingerprint or face authentication and the device PIN, pattern or password. Older Android versions offer a separate system credential button. Native iOS uses Face ID, Touch ID or passcode. Expo Go stays a demo for fictional records. Android system prompts and iOS LocalAuthentication keep biometric templates and passcodes outside the app. Anyone enrolled on the device or who knows its screen lock can unlock this workspace. It does not identify individual teachers.
@@ -12,7 +18,7 @@ On a physical phone, test cancellation, failed unlock, no screen lock, biometric
 
 For a repeatable offline check, run `python grade_fixture.py --render grade-check.png` with Pillow 11+ in a temporary output location. Open the fictional image from the phone gallery in airplane mode. Confirm that A1 is 12.5, B1 is blank, E8 is zero and M25 is 16.5. Test a correction, restore the expected value, then save Excel. Run `python grade_fixture.py --check /path/to/export.xlsx` with openpyxl. Expect 325/325 numeric or blank matches. Record manual edits separately because corrected workbooks measure the review workflow, not raw recognition.
 
-Use **Read grades · 25 × 13** on the original, complete landscape sheet with its heading at the top. Portrait captures are rotated counterclockwise. This option expects one header and 25 student rows, with 13 grades followed by a separate field. For other layouts use the standard scanner. The pilot exports grades only in visual order, without names, IDs or header rows. Check the first and last rows against the original before exporting.
+Use **Grade grid** then **Read grades · 25 × 13** on the original, complete landscape sheet with its heading at the top. Portrait captures are rotated counterclockwise. This option expects one header and 25 student rows, with 13 grades followed by a separate field. For other layouts use the standard scanner. The pilot exports grades only in visual order, without names, IDs or header rows. Check the first and last rows against the original before exporting.
 
 Tap a crop to correct or confirm a grade. Empty and invalid readings and handwriting disagreements are flagged. After eight numeric confirmations spanning multiple grades, OpenCV compares handwriting using only current-session confirmations. Suggestions never replace a value. A disagreement involving an unfamiliar grade or a missing handwriting sample requires visual review without a numeric suggestion. Saving waits for the current comparison and opens pending disagreements before export. Inspect unflagged cells too. Excel accepts blanks or grades from zero to twenty. No grade workbook is written until you choose a destination. Confirmations are discarded on leaving the review screen.
 
