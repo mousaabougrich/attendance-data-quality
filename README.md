@@ -4,20 +4,30 @@ Mousaaid turns a photographed attendance register into a reviewable Excel workbo
 
 ## Inside Mousaaid
 
-Photograph a class sheet or choose one from the gallery. Review the extracted cells against the photo, correct names and marks, then save the table as Excel or PDF.
+A teacher can photograph a paper register, check the extracted values against the handwriting, and save the result as Excel or PDF. The interface supports English, French and right-to-left Arabic, with light and dark themes that follow the phone.
 
-| English · Light | العربية · Dark |
-| --- | --- |
-| ![English sign-in and scan workspace](docs/previews/en.png) | ![Arabic right-to-left sign-in and scan workspace](docs/previews/ar.png) |
+| Teacher’s Desk · Light and dark | Guided review · From photo to cell |
+| :---: | :---: |
+| [![Home screen with camera, gallery and quick tools in both themes](docs/previews/teachers-desk.png)](docs/previews/teachers-desk.png) | [![Scan setup and grade review with the same handwritten 14 highlighted in the photo and table](docs/previews/guided-review.png)](docs/previews/guided-review.png) |
+
+*Design mockups with fictional data. Select either image to enlarge it.*
+
+| Tool | What the teacher can check |
+| :--- | :--- |
+| <img src="docs/previews/desk.png" width="72" alt="Notepad and pencil"><br>**Scan a sheet** | Take a photo or choose one from the gallery. Check names, dates and attendance marks before exporting. |
+| <img src="docs/previews/grid.png" width="72" alt="Grade grid"><br>**Grade grid** | Compare a handwritten grade with the highlighted cell, then confirm or correct it. The offline Android pilot uses a 25 × 13 grid and identifies cells by position. The names and quiz labels in the mockup illustrate the intended workflow. |
+| <img src="docs/previews/book.png" width="72" alt="Open workbook"><br>**Excel template** | Match students by exact ID, review the matches and fill empty cells in a copy of the teacher’s workbook. |
+
+[Explore the mobile preview](https://github.com/mousaabougrich/attendance-data-quality/tree/f1378d01ee6581c60884983b5caa7023b6af098d/apps/mobile) · [Android builds](https://github.com/mousaabougrich/attendance-data-quality/actions/workflows/android.yml) · [Offline testing guide](apps/mobile/README.md#offline-android-family-test)
 
 <details>
-<summary>Français · Connexion et numérisation</summary>
+<summary>Earlier interface previews · English, العربية, Français</summary>
 
-![Aperçu de la connexion et de la numérisation en français](docs/previews/fr.png)
+| English | العربية | Français |
+| --- | --- | --- |
+| ![Earlier English workspace](docs/previews/en.png) | ![واجهة عربية سابقة](docs/previews/ar.png) | ![Ancienne interface en français](docs/previews/fr.png) |
 
 </details>
-
-These are interface previews. The [Android workflow](https://github.com/mousaabougrich/attendance-data-quality/actions/workflows/android.yml) builds a test APK with PaddleOCR-VL 1.8 bundled for offline scanning. See the [phone test guide](apps/mobile/README.md#offline-android-family-test) for setup and limitations.
 
 ## A two-minute case study
 

@@ -1,5 +1,10 @@
 # Change history and handoffs
 
+## 2026-12-30 — Mobile interface gallery
+
+- Codex updated the repository README and docs/previews with the Teacher’s Desk and guided review mockups and three tool illustrations. Retained earlier localized previews and clarified the grade pilot’s position-based labels.
+- Checked all eight linked PNGs and matched the three icons byte for byte against mobile revision f1378d0. Documentation only. Next, replace mockups with verified device captures when available.
+
 ## 2026-12-27 — Handwriting compatibility check
 
 - Codex added an unsigned gradient histogram fallback in grade_handwriting.py for builds missing HOGDescriptor. OpenCV 5 passed nine grid and handwriting tests. The CPU environment lacks psutil for test_vl_table. The GPU environment passed all fourteen tests. Replaying encrypted predictions with the fallback under OpenCV 4 gave 698/712 correct with one new error. Validate separately before deployment.
